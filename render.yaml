@@ -15,3 +15,5 @@ services:
         value: "1"
       - key: DB_PATH
         value: /app/data/game.sqlite
+      - key: DATABASE_URL
+        sync: false

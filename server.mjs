@@ -5,11 +5,11 @@ import path from 'node:path';
 import {networkInterfaces} from 'node:os';
 import {createServer as createHttpsServer} from 'node:https';
 import QRCode from 'qrcode';
-import {openStore,fail} from './server/store.mjs';
+import {createStore,fail} from './server/store.mjs';
 import {createRooms} from './server/rooms.mjs';
 import {offlineGame} from './server/offline.mjs';
 const base=fileURLToPath(new URL('.',import.meta.url));
-const store=openStore(process.env.DB_PATH||path.join(base,'data/game.sqlite'));
+const store=await createStore({databaseUrl:process.env.DATABASE_URL,dbPath:process.env.DB_PATH||path.join(base,'data/game.sqlite')});
 const rooms=createRooms(store), attempts=new Map();
 const token=req=>(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('qm_session='))?.slice(11);
 const isHttps=req=>Boolean(req.socket.encrypted||process.env.COOKIE_SECURE==='1'||String(req.headers['x-forwarded-proto']||'').split(',')[0].trim()==='https');
@@ -37,28 +37,28 @@ function inviteOrigin(req){
 const handle=async(req,res)=>{
   try{const url=new URL(req.url,'http://localhost'),p=url.pathname,post=req.method==='POST';
     res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');
-    if(p==='/healthz'&&!post)return json(res,200,{ok:true});
+    if(p==='/healthz'&&!post)return json(res,200,{ok:true,db:store.kind});
     if(p.startsWith('/api/')){
       if(post&&!checkOrigin(req))fail('Origin không hợp lệ.',403);
-      let id=store.fromToken(token(req));const b=post?await body(req):{};
-      if(p==='/api/me'&&!post)return json(res,200,store.profile(id));
+      let id=await store.fromToken(token(req));const b=post?await body(req):{};
+      if(p==='/api/me'&&!post)return json(res,200,await store.profile(id));
       if(post&&['/api/guest','/api/register','/api/login','/api/logout'].includes(p)){
         limit(req,'auth',45);
-        if(p==='/api/logout'){if(id)rooms.leaveUser(id);store.revoke(token(req));res.setHeader('Set-Cookie',cookie(req,'',0));return json(res,200,store.profile(null));}
+        if(p==='/api/logout'){if(id)rooms.leaveUser(id);await store.revoke(token(req));res.setHeader('Set-Cookie',cookie(req,'',0));return json(res,200,await store.profile(null));}
         const name=String(b.name||'Tay quạt').trim().slice(0,24)||'Tay quạt',username=String(b.username||'').trim().toLowerCase();
-        if(p==='/api/guest'&&id)return json(res,200,store.profile(id));
-        if(p==='/api/guest')id=store.guest(name);
+        if(p==='/api/guest'&&id)return json(res,200,await store.profile(id));
+        if(p==='/api/guest')id=await store.guest(name);
         if(p==='/api/register')id=await store.register(id,username,b.password,name);
         if(p==='/api/login'){const next=await store.login(username,b.password);if(id&&id!==next)rooms.leaveUser(id);id=next;}
-        store.revoke(token(req));res.setHeader('Set-Cookie',cookie(req,store.session(id),30*86400));return json(res,200,store.profile(id));
+        await store.revoke(token(req));res.setHeader('Set-Cookie',cookie(req,await store.session(id),30*86400));return json(res,200,await store.profile(id));
       }
       if(!id)fail('Hãy chọn biệt danh để tiếp tục.',401);
-      if(p==='/api/history'&&!post)return json(res,200,{matches:store.history(id)});
-      if(p==='/api/practice'&&post){limit(req,'practice',80);store.botResult(id,b);return json(res,200,{ok:true});}
-      if(post&&['/api/shop/buy','/api/shop/equip'].includes(p))return json(res,200,store.shop(id,b.itemId,p.endsWith('buy')));
-      if(p==='/api/rooms'&&post)return json(res,200,rooms.create(id,b.mapId));
+      if(p==='/api/history'&&!post)return json(res,200,{matches:await store.history(id)});
+      if(p==='/api/practice'&&post){limit(req,'practice',80);await store.botResult(id,b);return json(res,200,{ok:true});}
+      if(post&&['/api/shop/buy','/api/shop/equip'].includes(p))return json(res,200,await store.shop(id,b.itemId,p.endsWith('buy')));
+      if(p==='/api/rooms'&&post)return json(res,200,await rooms.create(id,b.mapId));
       if(p==='/api/rooms/leave'&&post){rooms.leaveUser(id);return json(res,200,{});}
-      if(/^\/api\/rooms\/[A-F0-9]{6}\/join$/.test(p)&&post)return json(res,200,rooms.join(id,p.split('/')[3]));
+      if(/^\/api\/rooms\/[A-F0-9]{6}\/join$/.test(p)&&post)return json(res,200,await rooms.join(id,p.split('/')[3]));
       if((p==='/api/qr'||p==='/api/invite')&&!post){const code=url.searchParams.get('room');if(rooms.member(id)?.code!==code)fail('Không tìm thấy phòng.',404);
         const link=inviteOrigin(req)+'/?room='+code;
         if(p==='/api/invite')return json(res,200,{link});
@@ -81,7 +81,7 @@ const handle=async(req,res)=>{
 const srv=process.env.TLS_CERT&&process.env.TLS_KEY
   ?createHttpsServer({cert:await readFile(process.env.TLS_CERT),key:await readFile(process.env.TLS_KEY)},handle)
   :http.createServer(handle);
-srv.on('upgrade',(req,socket,head)=>{try{const u=new URL(req.url,'http://localhost'),id=store.fromToken(token(req));if(!id||!checkOrigin(req)||u.pathname!=='/ws')return socket.destroy();rooms.upgrade(req,socket,head,id,u.searchParams.get('room'));}catch{socket.destroy();}});
-srv.listen(Number(process.env.PORT||4173),process.env.HOST||'0.0.0.0',()=>console.log('Quạt Mo · http://localhost:'+srv.address().port));
-function stop(){rooms.close();srv.close(()=>{store.db.close();process.exit(0);});}
+srv.on('upgrade',async(req,socket,head)=>{try{const u=new URL(req.url,'http://localhost'),id=await store.fromToken(token(req));if(!id||!checkOrigin(req)||u.pathname!=='/ws')return socket.destroy();rooms.upgrade(req,socket,head,id,u.searchParams.get('room'));}catch{socket.destroy();}});
+srv.listen(Number(process.env.PORT||4173),process.env.HOST||'0.0.0.0',()=>console.log('Quạt Mo · http://localhost:'+srv.address().port+' · DB: '+store.kind));
+function stop(){rooms.close();srv.close(async()=>{await store.close();process.exit(0);});}
 process.on('SIGINT',stop);process.on('SIGTERM',stop);

@@ -22,16 +22,20 @@ export function createRooms(store){
   function broadcast(r,msg){r.players.forEach(p=>send(p,msg));}
   const publicRoom=r=>({
     code:r.code,mapId:r.mapId,teamSize:r.teamSize,modifiers:r.modifiers,phase:r.phase,messages:r.messages,
-    players:r.players.map((p,seat)=>({seat,team:seat%2,name:p.name,ready:p.ready,ultType:p.ultType,connected:connected(p),equipped:store.profile(p.id).equipped}))
+    players:r.players.map((p,seat)=>({seat,team:seat%2,name:p.name,ready:p.ready,ultType:p.ultType,connected:connected(p),equipped:p.equipped||{}}))
   });
   function inform(r){const room=publicRoom(r);r.players.forEach((p,seat)=>send(p,{type:'room',room,seat}));}
   function drop(r){rooms.delete(r.code);for(const p of r.players){if(membership.get(p.id)===r.code)membership.delete(p.id);p.socket?.close(1000,'closed');}}
-  function finish(r,reason,loserSeat){
+  async function finish(r,reason,loserSeat){
     if(!['playing','paused'].includes(r.phase))return;
+    r.phase='finished';r.touched=Date.now();
     if(reason!=='goal'){const loserTeam=loserSeat%2;r.state.winner=1-loserTeam;r.state.phase='finished';}
-    store.finish(r.matchId,r.state,r.players,reason,RULESET);
-    r.phase='finished';r.touched=Date.now();r.players.forEach(p=>p.ready=false);
-    broadcast(r,{type:'finished',state:r.state,winner:r.state.winner,matchId:r.matchId,reason});inform(r);
+    const participants=r.players.map(p=>({id:p.id,name:p.name}));
+    const finalState=r.state, matchId=r.matchId;
+    r.players.forEach(p=>p.ready=false);
+    try{await store.finish(matchId,finalState,participants,reason,RULESET);}
+    catch(e){console.error('store.finish error:',e);}
+    broadcast(r,{type:'finished',state:finalState,winner:finalState.winner,matchId,reason});inform(r);
   }
   function leave(r,p){
     if(!r||!rooms.has(r.code))return;
@@ -40,15 +44,23 @@ export function createRooms(store){
     membership.delete(p.id);r.players.splice(i,1);p.socket?.close(1000,'left');r.phase='lobby';r.state=null;
     r.players.forEach(p=>p.ready=false);if(!r.players.length)drop(r);else inform(r);
   }
-  function add(r,id){r.players.push({id,name:store.user(id).name,ready:false,ultType:'batieu',socket:null,input:{},lostAt:Date.now()});membership.set(id,r.code);r.touched=Date.now();}
-  function create(id,mapId){const old=member(id);if(old)return {code:old.code};
+  async function add(r,id){
+    const prof=await store.profile(id);
+    if(!prof?.user)fail('Không tìm thấy người chơi.',401);
+    r.players.push({id,name:prof.user.name,equipped:prof.equipped||{},ready:false,ultType:'batieu',socket:null,input:{},lostAt:Date.now()});
+    membership.set(id,r.code);r.touched=Date.now();
+  }
+  async function create(id,mapId){const old=member(id);if(old)return {code:old.code};
     let code;do{code=randomBytes(3).toString('hex').toUpperCase();}while(rooms.has(code));
     const r={code,mapId:validMap(mapId)?mapId:'dinh',teamSize:1,modifiers:defaultMods(),phase:'lobby',players:[],messages:[],state:null,touched:Date.now()};
-    rooms.set(code,r);add(r,id);return {code};}
-  function join(id,code){const r=rooms.get(code);if(!r)fail('Phòng đã đóng hoặc mã chưa đúng.',404);
+    rooms.set(code,r);
+    try{await add(r,id);}catch(e){rooms.delete(code);throw e;}
+    return {code};}
+  async function join(id,code){const r=rooms.get(code);if(!r)fail('Phòng đã đóng hoặc mã chưa đúng.',404);
     const maxSeats=r.teamSize===2?4:2;
     if(member(id)===r)return {code};if(r.phase!=='lobby'||r.players.length>=maxSeats)fail('Phòng đang đấu hoặc đã đủ người.',409);
-    const old=member(id);if(old)leave(old,old.players.find(p=>p.id===id));add(r,id);inform(r);return {code};}
+    const old=member(id);if(old)leave(old,old.players.find(p=>p.id===id));
+    await add(r,id);inform(r);return {code};}
   function start(r){
     r.phase='playing';r.matchId=randomUUID();
     r.state=createGame({mapId:r.mapId,seed:randomBytes(4).readUInt32LE(0),teamSize:r.teamSize,modifiers:r.modifiers,ults:r.players.map(p=>p.ultType)});

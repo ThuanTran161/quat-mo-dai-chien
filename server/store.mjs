@@ -3,6 +3,7 @@ import { randomUUID, randomBytes, createHash, scrypt, timingSafeEqual } from 'no
 import { promisify } from 'node:util';
 import { dirname } from 'node:path';
 import { mkdirSync } from 'node:fs';
+import { Pool } from 'pg';
 
 const derive = promisify(scrypt);
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -23,6 +24,22 @@ export const items = [
   {id:'phong-than',name:'Quạt Phong Thần',slot:'fan',color:'#4fd6c2',price:0,level:4},
 ];
 
+const starterItems = items.filter(i => !i.price && !i.level);
+const formatUser = u => u ? { ...u, guest: !u.username, level: 1 + Math.floor(u.xp / 100) } : null;
+
+function validateBotPayload(id, b) {
+  if (b.owner !== id) fail('Phiên người chơi đã thay đổi.', 409);
+  if (!/^[a-f0-9-]{36}$/i.test(b.localId) || !['noel', 'dinh', 'denlong', 'phaohoa'].includes(b.mapId)
+    || !Array.isArray(b.score) || b.score.length !== 2
+    || !b.score.every(x => Number.isInteger(x) && x >= 0 && x <= 5)
+    || ![0, 1].includes(b.winner) || b.score[b.winner] <= b.score[1 - b.winner]) {
+    fail('Kết quả đấu máy chưa hợp lệ.');
+  }
+  const when = Date.parse(b.playedAt);
+  if (!Number.isFinite(when) || when > Date.now() + 300000) fail('Ngày đấu chưa hợp lệ.');
+  return new Date(when).toISOString();
+}
+
 export function openStore(file) {
   mkdirSync(dirname(file), {recursive:true});
   const db = new DatabaseSync(file);
@@ -41,11 +58,11 @@ export function openStore(file) {
   const run=(sql,...args)=>db.prepare(sql).run(...args);
   const all=(sql,...args)=>db.prepare(sql).all(...args);
   function atomic(fn) {db.exec('BEGIN IMMEDIATE');try {const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
-  function user(id) {const u=get('SELECT id,name,username,coins,xp FROM users WHERE id=?',id);return u?{...u,guest:!u.username,level:1+Math.floor(u.xp/100)}:null;}
+  function user(id) {return formatUser(get('SELECT id,name,username,coins,xp FROM users WHERE id=?',id));}
   function guest(name) {
     const id=randomUUID();atomic(()=>{
       run('INSERT INTO users(id,name) VALUES(?,?)',id,name);
-      for(const it of items.filter(i=>!i.price&&!i.level)) {
+      for(const it of starterItems) {
         run('INSERT INTO inventory VALUES(?,?)',id,it.id);run('INSERT INTO outfits VALUES(?,?,?)',id,it.slot,it.id);
       }
     });return id;
@@ -54,10 +71,10 @@ export function openStore(file) {
   function profile(id){return {user:id?user(id):null,inventory:id?all('SELECT item_id FROM inventory WHERE user_id=?',id).map(r=>r.item_id):[],items,equipped:id?equipped(id):{}};}
   async function register(id,username,password,name){
     if(!/^[a-z0-9_]{3,24}$/.test(username)||typeof password!=='string'||password.length<8||password.length>128)fail('Tên tài khoản cần 3–24 ký tự a–z, 0–9 hoặc _. Mật khẩu cần 8–128 ký tự.');
-    if(id&&!user(id).guest)fail('Bạn đã có tài khoản.');
+    if(id&&!user(id)?.guest)fail('Bạn đã có tài khoản.');
     const salt=randomBytes(16).toString('hex'),key=await derive(password,salt,64);
     return atomic(()=>{if(get('SELECT id FROM users WHERE username=?',username))fail('Tên tài khoản đã có người dùng.',409);
-      if(!id)fail('Vui lòng tạo biệt danh trước.');if(!user(id).guest)fail('Tài khoản đã được liên kết.');
+      if(!id)fail('Vui lòng tạo biệt danh trước.');if(!user(id)?.guest)fail('Tài khoản đã được liên kết.');
       run('UPDATE users SET username=?,secret=?,name=? WHERE id=?',username,salt+'.'+key.toString('hex'),name,id);
       run('DELETE FROM sessions WHERE user_id=?',id);return id;});
   }
@@ -90,12 +107,250 @@ export function openStore(file) {
     });
   }
   function botResult(id,b){
-    if(b.owner!==id)fail('Phiên người chơi đã thay đổi.',409);
-    if(!/^[a-f0-9-]{36}$/i.test(b.localId)||!['noel','dinh','denlong','phaohoa'].includes(b.mapId)||!Array.isArray(b.score)||b.score.length!==2||!b.score.every(x=>Number.isInteger(x)&&x>=0&&x<=5)||![0,1].includes(b.winner)||b.score[b.winner]<=b.score[1-b.winner])fail('Kết quả đấu máy chưa hợp lệ.');
-    const when=Date.parse(b.playedAt);if(!Number.isFinite(when)||when>Date.now()+300000)fail('Ngày đấu chưa hợp lệ.');
-    run('INSERT OR IGNORE INTO bot_history VALUES(?,?,?,?,?,?,?)',id,b.localId,b.mapId,b.score[0],b.score[1],+(b.winner===0),new Date(when).toISOString());
+    const iso=validateBotPayload(id,b);
+    run('INSERT OR IGNORE INTO bot_history VALUES(?,?,?,?,?,?,?)',id,b.localId,b.mapId,b.score[0],b.score[1],+(b.winner===0),iso);
   }
   function history(id){return all(`SELECT m.id,m.map as mapId,m.finished as playedAt,m.reason,r.opponent,r.scored,r.against,r.won,r.coins,r.xp,'online' as mode FROM results r JOIN matches m ON m.id=r.match_id WHERE r.user_id=?
     UNION ALL SELECT local_id,map,played_at,'practice','Máy',scored,against,won,0,0,'bot' FROM bot_history WHERE user_id=? ORDER BY playedAt DESC LIMIT 60`,id,id);}
-  return {db,user,guest,profile,register,login,session,fromToken,revoke,shop,finish,botResult,history};
+  return {kind:'sqlite',db,close:()=>db.close(),user,guest,profile,register,login,session,fromToken,revoke,shop,finish,botResult,history};
+}
+
+export async function openPostgresStore(connectionString, opts = {}) {
+  const isLocal = /localhost|127\.0\.0\.1/.test(connectionString || '');
+  const pool = opts.pool || new Pool({
+    connectionString,
+    ssl: isLocal ? false : { rejectUnauthorized: false },
+    max: 10,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 15000,
+  });
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users(
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      username TEXT UNIQUE,
+      secret TEXT,
+      coins INTEGER NOT NULL DEFAULT 55 CHECK(coins>=0),
+      xp INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS sessions(
+      token TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires BIGINT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS inventory(
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      item_id TEXT NOT NULL,
+      PRIMARY KEY(user_id, item_id)
+    );
+    CREATE TABLE IF NOT EXISTS outfits(
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      slot TEXT NOT NULL,
+      item_id TEXT NOT NULL,
+      PRIMARY KEY(user_id, slot)
+    );
+    CREATE TABLE IF NOT EXISTS matches(
+      id TEXT PRIMARY KEY,
+      map TEXT NOT NULL,
+      rules INTEGER NOT NULL,
+      finished TEXT NOT NULL,
+      reason TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS results(
+      match_id TEXT NOT NULL REFERENCES matches(id) ON DELETE CASCADE,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      opponent TEXT,
+      scored INTEGER,
+      against INTEGER,
+      won INTEGER,
+      coins INTEGER,
+      xp INTEGER,
+      PRIMARY KEY(match_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS history_user ON results(user_id);
+    CREATE TABLE IF NOT EXISTS bot_history(
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      local_id TEXT NOT NULL,
+      map TEXT,
+      scored INTEGER,
+      against INTEGER,
+      won INTEGER,
+      played_at TEXT,
+      PRIMARY KEY(user_id, local_id)
+    );
+  `);
+  await pool.query('DELETE FROM sessions WHERE expires < $1', [Date.now()]);
+
+  async function atomic(fn) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const result = await fn(client);
+      await client.query('COMMIT');
+      return result;
+    } catch (e) {
+      await client.query('ROLLBACK').catch(() => {});
+      throw e;
+    } finally {
+      client.release();
+    }
+  }
+
+  const getUser = async (q, id) => {
+    const { rows } = await q.query('SELECT id,name,username,coins,xp FROM users WHERE id=$1', [id]);
+    return formatUser(rows[0]);
+  };
+  const user = id => getUser(pool, id);
+
+  async function guest(name) {
+    const id = randomUUID();
+    await atomic(async c => {
+      await c.query('INSERT INTO users(id,name) VALUES($1,$2)', [id, name]);
+      for (const it of starterItems) {
+        await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2)', [id, it.id]);
+        await c.query('INSERT INTO outfits(user_id,slot,item_id) VALUES($1,$2,$3)', [id, it.slot, it.id]);
+      }
+    });
+    return id;
+  }
+
+  async function profile(id) {
+    if (!id) return { user: null, inventory: [], items, equipped: {} };
+    const [u, inv, out] = await Promise.all([
+      user(id),
+      pool.query('SELECT item_id FROM inventory WHERE user_id=$1', [id]),
+      pool.query('SELECT slot,item_id FROM outfits WHERE user_id=$1', [id]),
+    ]);
+    return {
+      user: u,
+      inventory: inv.rows.map(r => r.item_id),
+      items,
+      equipped: Object.fromEntries(out.rows.map(r => [r.slot, r.item_id])),
+    };
+  }
+
+  async function register(id, username, password, name) {
+    if (!/^[a-z0-9_]{3,24}$/.test(username) || typeof password !== 'string' || password.length < 8 || password.length > 128) {
+      fail('Tên tài khoản cần 3–24 ký tự a–z, 0–9 hoặc _. Mật khẩu cần 8–128 ký tự.');
+    }
+    if (id && !(await user(id))?.guest) fail('Bạn đã có tài khoản.');
+    const salt = randomBytes(16).toString('hex'), key = await derive(password, salt, 64);
+    try {
+      return await atomic(async c => {
+        const dup = await c.query('SELECT id FROM users WHERE username=$1', [username]);
+        if (dup.rows.length) fail('Tên tài khoản đã có người dùng.', 409);
+        if (!id) fail('Vui lòng tạo biệt danh trước.');
+        const cur = await getUser(c, id);
+        if (!cur?.guest) fail('Tài khoản đã được liên kết.');
+        await c.query('UPDATE users SET username=$1,secret=$2,name=$3 WHERE id=$4', [username, salt + '.' + key.toString('hex'), name, id]);
+        await c.query('DELETE FROM sessions WHERE user_id=$1', [id]);
+        return id;
+      });
+    } catch (e) {
+      if (e?.code === '23505') fail('Tên tài khoản đã có người dùng.', 409);
+      throw e;
+    }
+  }
+
+  async function login(username, password) {
+    if (typeof password !== 'string' || password.length > 128) fail('Sai thông tin đăng nhập.', 401);
+    const { rows } = await pool.query('SELECT id,secret FROM users WHERE username=$1', [username]);
+    const row = rows[0];
+    const [salt, k] = (row?.secret || ('0'.repeat(32) + '.' + '0'.repeat(128))).split('.');
+    const actual = await derive(password, salt, 64);
+    if (!timingSafeEqual(actual, Buffer.from(k, 'hex')) || !row) fail('Sai thông tin đăng nhập.', 401);
+    return row.id;
+  }
+
+  async function session(id) {
+    const t = randomBytes(32).toString('hex');
+    await pool.query('INSERT INTO sessions(token,user_id,expires) VALUES($1,$2,$3)', [hash(t), id, Date.now() + 30 * 86400000]);
+    return t;
+  }
+
+  async function fromToken(t) {
+    if (!t) return null;
+    const { rows } = await pool.query('SELECT user_id FROM sessions WHERE token=$1 AND expires>$2', [hash(t), Date.now()]);
+    return rows[0]?.user_id || null;
+  }
+
+  async function revoke(t) {
+    if (t) await pool.query('DELETE FROM sessions WHERE token=$1', [hash(t)]);
+  }
+
+  async function shop(id, itemId, buy) {
+    const it = items.find(i => i.id === itemId);
+    if (!it) fail('Không tìm thấy vật phẩm.');
+    await atomic(async c => {
+      const owned = await c.query('SELECT 1 FROM inventory WHERE user_id=$1 AND item_id=$2', [id, it.id]);
+      if (!owned.rows.length) {
+        if (!buy) fail('Bạn chưa sở hữu món này.');
+        const cur = await getUser(c, id);
+        if (!cur || it.level > cur.level) fail('Chưa đủ cấp.');
+        const paid = await c.query('UPDATE users SET coins=coins-$1 WHERE id=$2 AND coins>=$1', [it.price, id]);
+        if (!paid.rowCount) fail('Chưa đủ xu.');
+        await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [id, it.id]);
+      }
+      await c.query(
+        'INSERT INTO outfits(user_id,slot,item_id) VALUES($1,$2,$3) ON CONFLICT (user_id,slot) DO UPDATE SET item_id=EXCLUDED.item_id',
+        [id, it.slot, it.id]
+      );
+    });
+    return profile(id);
+  }
+
+  async function finish(id, state, players, reason, rules) {
+    await atomic(async c => {
+      const ins = await c.query(
+        'INSERT INTO matches(id,map,rules,finished,reason) VALUES($1,$2,$3,$4,$5) ON CONFLICT (id) DO NOTHING',
+        [id, state.mapId, rules, new Date().toISOString(), reason]
+      );
+      if (!ins.rowCount) return;
+      for (let i = 0; i < players.length; i++) {
+        const p = players[i];
+        const team = i % 2, won = state.winner === team, regular = reason === 'goal';
+        const coins = regular ? (won ? 18 : 6) : 0;
+        const xp = regular ? (won ? 40 : 18) : 0;
+        const opps = players.filter((_, j) => j % 2 !== team).map(x => x.name).join(' & ') || 'Đối thủ';
+        await c.query(
+          'INSERT INTO results(match_id,user_id,opponent,scored,against,won,coins,xp) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING',
+          [id, p.id, opps, state.score[team], state.score[1 - team], +won, coins, xp]
+        );
+        await c.query('UPDATE users SET coins=coins+$1,xp=xp+$2 WHERE id=$3', [coins, xp, p.id]);
+        const cur = await getUser(c, p.id);
+        for (const it of items.filter(it => it.level && cur && it.level <= cur.level)) {
+          await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [p.id, it.id]);
+        }
+      }
+    });
+  }
+
+  async function botResult(id, b) {
+    const iso = validateBotPayload(id, b);
+    await pool.query(
+      'INSERT INTO bot_history(user_id,local_id,map,scored,against,won,played_at) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING',
+      [id, b.localId, b.mapId, b.score[0], b.score[1], +(b.winner === 0), iso]
+    );
+  }
+
+  async function history(id) {
+    const { rows } = await pool.query(`
+      SELECT id,"mapId","playedAt",reason,opponent,scored,against,won,coins,xp,mode FROM (
+        SELECT m.id,m.map AS "mapId",m.finished AS "playedAt",m.reason,r.opponent,r.scored,r.against,r.won,r.coins,r.xp,'online' AS mode
+        FROM results r JOIN matches m ON m.id=r.match_id WHERE r.user_id=$1
+        UNION ALL
+        SELECT local_id AS id,map AS "mapId",played_at AS "playedAt",'practice' AS reason,'Máy' AS opponent,scored,against,won,0 AS coins,0 AS xp,'bot' AS mode
+        FROM bot_history WHERE user_id=$1
+      ) h ORDER BY "playedAt" DESC LIMIT 60`, [id]);
+    return rows;
+  }
+
+  return { kind: 'postgres', pool, close: () => pool.end(), user, guest, profile, register, login, session, fromToken, revoke, shop, finish, botResult, history };
+}
+
+export async function createStore({ databaseUrl, dbPath }) {
+  const url = String(databaseUrl || '').trim();
+  if (url) return openPostgresStore(url);
+  return openStore(dbPath);
 }
