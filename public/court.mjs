@@ -143,7 +143,7 @@ export function mountCourt(container,options={}) {
   const syncZoomUi=()=>{zoomTxt.textContent=ZOOM_LABELS[zoomMode];zoomBtn.title='Góc nhìn: '+ZOOM_LABELS[zoomMode]+' (bấm để đổi)';};
   syncZoomUi();
   if(!document.documentElement.requestFullscreen)fullBtn.hidden=true;
-  let mapFx={drumTop:0,drumBottom:0,drumX:500,sway:0,goalFlash:0,ballSquash:0,ringFlash:0,pillarTop:0,pillarBot:0,passFlash:0,passFrom:null,passTo:null};
+  let mapFx={drumTop:0,drumBottom:0,drumX:500,sway:0,goalFlash:0,ballSquash:0,ringFlash:0,pillarTop:0,pillarBot:0,lotusTop:0,lotusBot:0,cyclonePulse:0,passFlash:0,passFrom:null,passTo:null};
   let wasChargeReady=false,chargeReadyAge=0,lastScoreText='',rallyPop=0,lastRally=0,lastDraftKey='';
   let toast='',toastUntil=0,lesson=0,lessonTime=0,advanceDue=0,tutorialCaught=false,peakCharge=0;
   let trails=[[],[]],particles=[],rings=[],popups=[],ghosts=[[],[],[],[]],snowTracks=[],lastTrackPos=[],recentSticker=[null,null],favorite=0;
@@ -521,6 +521,18 @@ export function mountCourt(container,options={}) {
         spawnRing(e.x,e.y,15,58,'#ffe088',.30,3.5);
         addTrauma(.32);
         spawnPopup(e.x,e.y+(e.y<H/2?34:-28),'BẬT TRỤ!','#ffe184',18);
+      } else if(e.type==='lotus'){
+        if(e.y<H/2)mapFx.lotusTop=1;else mapFx.lotusBot=1;
+        mapFx.ballSquash=.88;
+        spawnSparks(e.x,e.y,16,185,['#ffb2cc','#7af2dc','#fff5c4'],'spark',.36);
+        spawnRing(e.x,e.y,16,66,'#7ff0dc',.34,3.8);
+        spawnRing(e.x,e.y,10,42,'#ffb8d2',.24,2.4);
+        addTrauma(.28);
+        spawnPopup(e.x,e.y+(e.y<H/2?36:-28),'BẬT LÁ SEN!','#9bf5e4',19);
+      } else if(e.type==='cyclone'){
+        mapFx.cyclonePulse=1;
+        spawnSparks(e.x,e.y,10,150,['#7ef2e2','#fff2b8','#c4d8ff'],'spark',.32);
+        spawnRing(e.x,e.y,10,48,'#8cf2e4',.26,2.8);
       } else if(e.type==='buff'){
         const bName=BUFF_CARDS.find(c=>c.id===e.buffId)?.name||'ĐỘT BIẾN';
         spawnPopup(W/2,H/2-18,'+ '+bName.toUpperCase(),'#92f2e0',23);
@@ -646,6 +658,8 @@ export function mountCourt(container,options={}) {
     mapFx.drumTop=Math.max(0,mapFx.drumTop-dt*3.2);mapFx.drumBottom=Math.max(0,mapFx.drumBottom-dt*3.2);
     mapFx.ringFlash=Math.max(0,mapFx.ringFlash-dt*2.8);
     mapFx.pillarTop=Math.max(0,mapFx.pillarTop-dt*3.5);mapFx.pillarBot=Math.max(0,mapFx.pillarBot-dt*3.5);
+    mapFx.lotusTop=Math.max(0,mapFx.lotusTop-dt*3.2);mapFx.lotusBot=Math.max(0,mapFx.lotusBot-dt*3.2);
+    mapFx.cyclonePulse=Math.max(0,mapFx.cyclonePulse-dt*2.6);
     mapFx.sway=Math.max(0,mapFx.sway-dt*1.6);mapFx.goalFlash=Math.max(0,mapFx.goalFlash-dt*1.8);
     mapFx.ballSquash=Math.max(0,mapFx.ballSquash-dt*6);
     rallyPop=Math.max(0,rallyPop-dt*4);
@@ -803,6 +817,21 @@ export function mountCourt(container,options={}) {
           c.save();c.translate(a.x,a.y);c.rotate(a.rot);
           c.globalAlpha=.68;c.fillStyle=a.hue===0?'#ffb89e':a.hue===1?'#ffe09c':'#ff8d7d';
           c.beginPath();c.ellipse(0,0,a.size,a.size*.48,0,0,tau);c.fill();c.restore();
+        } else if(mapId==='tramsen'){
+          // Glowing golden fireflies bobbing gently over moonlit lotus pond
+          a.y-=a.speed*.42*dt;a.x+=Math.sin(now*1.3+a.phase)*20*dt;
+          if(a.y<-50){a.y=H+50;a.x=Math.random()*1120-60;}
+          c.globalCompositeOperation='lighter';
+          c.globalAlpha=.28+.55*Math.abs(Math.sin(now*2.8+a.phase));
+          c.fillStyle=a.hue===0?'#ffe97a':a.hue===1?'#9df5e3':'#ffb5cd';
+          c.beginPath();c.arc(a.x,a.y,a.size*.95,0,tau);c.fill();
+        } else if(mapId==='dinhmay'){
+          // Fast drifting golden-white sky cloud wisps & wind streaks
+          a.x+=(a.speed*1.9+24)*dt;a.y+=Math.sin(now*1.7+a.phase)*14*dt;
+          if(a.x>W+90){a.x=-90;a.y=Math.random()*640-40;}
+          c.globalAlpha=.22+.24*Math.abs(Math.sin(now*1.6+a.phase));
+          c.fillStyle=a.hue===0?'#fff5d8':a.hue===1?'#c9f6ef':'#ffdba8';
+          c.beginPath();c.ellipse(a.x,a.y,a.size*5.2,a.size*.85,0,0,tau);c.fill();
         } else {
           a.y-=a.speed*.7*dt;a.x+=Math.sin(now*1.4+a.phase)*15*dt;
           if(a.y<-60){a.y=H+60;a.x=Math.random()*1140-70;}

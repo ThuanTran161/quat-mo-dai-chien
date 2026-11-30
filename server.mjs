@@ -54,7 +54,7 @@ const handle=async(req,res)=>{
       }
       if(!id)fail('Hãy chọn biệt danh để tiếp tục.',401);
       if(p==='/api/history'&&!post)return json(res,200,{matches:await store.history(id)});
-      if(p==='/api/practice'&&post){limit(req,'practice',80);await store.botResult(id,b);return json(res,200,{ok:true});}
+      if(p==='/api/practice'&&post){limit(req,'practice',80);await store.botResult(id,b);return json(res,200,{ok:true,profile:await store.profile(id)});}
       if(post&&['/api/shop/buy','/api/shop/equip'].includes(p))return json(res,200,await store.shop(id,b.itemId,p.endsWith('buy')));
       if(p==='/api/rooms'&&post)return json(res,200,await rooms.create(id,b.mapId));
       if(p==='/api/rooms/leave'&&post){rooms.leaveUser(id);return json(res,200,{});}

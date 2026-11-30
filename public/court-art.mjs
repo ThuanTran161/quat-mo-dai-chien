@@ -1,6 +1,6 @@
 // Realistic handcrafted court art: snowdrifts, footprints, ice sheen, terracotta bricks,
 // wet flagstone reflections, lakeside fireworks, reactive drums/pillars/ring, lighting & diegetic UI.
-import { W, H, DRUM_LEFT, DRUM_RIGHT, WIND_HALF, DASH_COOLDOWN, RING_HALF, PILLARS } from '/shared/engine.mjs';
+import { W, H, DRUM_LEFT, DRUM_RIGHT, WIND_HALF, DASH_COOLDOWN, RING_HALF, PILLARS, LOTUS_PADS, CYCLONES } from '/shared/engine.mjs';
 
 const TAU = Math.PI * 2;
 const INK = '#2b2330';
@@ -26,6 +26,16 @@ export const paperThemes = {
     paper:'#2d3d54', tile:'#374a66', seam:'#223045', rail:'#4d4658', rim:'#131a29',
     trim:'#f5ca7b', goal:'#d45348', line:'#5d7698', accent:'#e2a854',
     skyTop:'#080e1d', skyBot:'#16233c', glow:'#ffd26b', warm:'#ffe79c',
+  },
+  tramsen: {
+    paper:'#245658', tile:'#1d484c', seam:'#15383c', rail:'#6e3a2e', rim:'#17272c',
+    trim:'#f4cf7e', goal:'#d9626e', line:'#62a89c', accent:'#f29aa8',
+    skyTop:'#0b1a2a', skyBot:'#1a3c48', glow:'#ffe28a', warm:'#ffc4cf',
+  },
+  dinhmay: {
+    paper:'#dfc093', tile:'#cfa977', seam:'#a88255', rail:'#8f3c2d', rim:'#33222b',
+    trim:'#fbe094', goal:'#c44332', line:'#9c734c', accent:'#3e8e8a',
+    skyTop:'#2a1d36', skyBot:'#b5563b', glow:'#ffe18a', warm:'#ffad66',
   },
 };
 
@@ -198,7 +208,7 @@ export function drawParallaxBackdrop(c,stageW,stageH,mapId,now,camX=0,camY=0) {
       const col=i%3===0?'rgba(255,126,95,.22)':i%3===1?'rgba(255,204,108,.22)':'rgba(118,214,198,.18)';
       glowDisc(c,lx,ly,18+(i%3)*7,col,'rgba(255,180,100,0)');
     }
-  } else {
+  } else if(mapId==='phaohoa'){
     // Hội Pháo Hoa: Starry night sky + shimmering river water + bursting sky fireworks + floating hoa đăng!
     for(let i=0;i<30;i++){
       const sx=((i*151.3)%stageW+px*.15+stageW)%stageW;
@@ -251,6 +261,50 @@ export function drawParallaxBackdrop(c,stageW,stageH,mapId,now,camX=0,camY=0) {
       const ly=waterY+20+((i*57)%(Math.max(40,stageH-waterY-35)));
       drawLotus(c,lx,ly,.62+(i%3)*.14,now,i);
     }
+  } else if(mapId==='tramsen'){
+    // Giant golden harvest moon & shimmering reflections on deep moonlit lotus lake
+    const mx=stageW*.24+px*.14, my=stageH*.18+py*.1;
+    glowDisc(c,mx,my,135,'rgba(255,232,146,.30)','rgba(255,210,110,0)');
+    oval(c,mx,my,36,36,'#fff1b8','#e8c26d',1.5);
+    const waterY=stageH*.42+py*.22;
+    c.fillStyle='#0d2934';c.fillRect(0,waterY,stageW,stageH-waterY);
+    for(let i=0;i<24;i++){
+      const wy=waterY+10+i*((stageH-waterY)/24);
+      const rw=48+i*7+Math.sin(now*2+i)*14;
+      c.fillStyle=i%3===0?'rgba(255,230,136,.16)':'rgba(110,210,196,.09)';
+      c.fillRect(mx-rw/2+Math.sin(now*1.5+i)*12,wy,rw,2.4);
+    }
+    for(let i=0;i<9;i++){
+      const lx=((i*151+now*6*(i%2?1:.7))%(stageW+80)+stageW+80)%(stageW+80)-40+px*.5;
+      const ly=waterY+22+((i*61)%Math.max(40,stageH-waterY-30));
+      drawLotus(c,lx,ly,.72+(i%3)*.16,now,i);
+    }
+  } else if(mapId==='dinhmay'){
+    // Sunset sea of golden clouds + distant ink mountains + soaring white cranes
+    const sunX=stageW*.72+px*.12, sunY=stageH*.24+py*.1;
+    glowDisc(c,sunX,sunY,150,'rgba(255,198,108,.36)','rgba(255,120,68,0)');
+    oval(c,sunX,sunY,38,38,'#ffe399');
+    // Mountain peaks
+    c.fillStyle='#4a2d3c';
+    c.beginPath();c.moveTo(0,stageH);
+    for(let i=0;i<=8;i++){
+      const x=i*stageW/8+px*.18, h=stageH*.54+(i%2?-62:24)+(i%3)*12;
+      c.lineTo(x,h);
+    }
+    c.lineTo(stageW,stageH);c.closePath();c.fill();
+    // Rolling auspicious cloud sea
+    for(let i=0;i<14;i++){
+      const cx=((i*140+now*16*(i%2?1:.65))%(stageW+220)+stageW+220)%(stageW+220)-110+px*.45;
+      const cy=stageH*(.62+(i%3)*.13)+py*.25;
+      oval(c,cx,cy,78+(i%3)*26,22+(i%2)*8,i%2?'rgba(255,226,172,.28)':'rgba(240,176,120,.22)');
+    }
+    // Soaring white crane silhouettes
+    c.strokeStyle='#fff3d4';c.lineWidth=2.2;
+    for(let i=0;i<4;i++){
+      const bx=((i*260+now*38)%(stageW+120))-60, by=stageH*(.16+(i%3)*.1)+Math.sin(now*2.4+i)*8;
+      const wing=Math.sin(now*6+i*2)*6;
+      c.beginPath();c.moveTo(bx-11,by+wing);c.quadraticCurveTo(bx-4,by-5,bx,by);c.quadraticCurveTo(bx+4,by-5,bx+11,by+wing);c.stroke();
+    }
   }
   c.restore();
 }
@@ -262,9 +316,9 @@ export function boardArt(mapId) {
   let r=499;const rand=()=>((r=(Math.imul(r,1664525)+1013904223)>>>0)/4294967296);
 
   // Outer frame (transparent water-edge margin for phaohoa, rich wood/snow frame for others)
-  if(mapId==='phaohoa'){
+  if(mapId==='phaohoa'||mapId==='tramsen'){
     c.fillStyle='rgba(12,20,34,.82)';c.beginPath();c.roundRect(-24,-22,1048,604,16);c.fill();
-    c.fillStyle='#3b4257';c.beginPath();c.roundRect(-16,-16,1032,592,11);c.fill();
+    c.fillStyle=mapId==='tramsen'?'#6e3a2e':'#3b4257';c.beginPath();c.roundRect(-16,-16,1032,592,11);c.fill();
     c.fillStyle=t.trim;c.fillRect(-5,-6,1010,572);
   } else {
     c.fillStyle=t.rim;c.fillRect(-66,-60,1132,680);
@@ -366,6 +420,48 @@ export function boardArt(mapId) {
     line(c,[[W/2-WIND_HALF,8],[W/2-WIND_HALF,H-8]],'#e2f4ee',1.8);
     line(c,[[W/2+WIND_HALF,8],[W/2+WIND_HALF,H-8]],'#e2f4ee',1.8);
     c.setLineDash([]);c.globalAlpha=1;
+  } else if(mapId==='tramsen'){
+    // Đầm Sen Trăng Vàng: Moonlit emerald water pavilion with translucent ripples & teak boardwalks
+    const pondGrad=c.createRadialGradient(500,280,50,500,280,580);
+    pondGrad.addColorStop(0,'#2a6b6c');pondGrad.addColorStop(.55,'#1e5256');pondGrad.addColorStop(1,'#143b42');
+    c.fillStyle=pondGrad;c.fillRect(0,0,1000,560);
+    // Decorative carved wooden walkway border strips along goal sides
+    for(const sx of [0,916]){
+      c.fillStyle='#5c3429';c.fillRect(sx,0,84,560);
+      for(let y=0;y<560;y+=28){
+        c.fillStyle='rgba(255,214,158,.08)';c.fillRect(sx+2,y+2,80,24);
+        line(c,[[sx,y],[sx+84,y]],'#381d18',1.5);
+      }
+    }
+    // Delicate lotus ripples & moon sheen on pond surface
+    for(let i=0;i<16;i++){
+      const rx=120+rand()*760, ry=40+rand()*480;
+      oval(c,rx,ry,16+rand()*26,16+rand()*26,null,'rgba(148,232,216,.12)',1.2);
+    }
+    const moonSheen=c.createLinearGradient(220,0,780,560);
+    moonSheen.addColorStop(0,'rgba(255,232,148,0)');moonSheen.addColorStop(.5,'rgba(255,232,148,.13)');moonSheen.addColorStop(1,'rgba(255,232,148,0)');
+    c.fillStyle=moonSheen;c.fillRect(0,0,1000,560);
+  } else if(mapId==='dinhmay'){
+    // Đỉnh Mây Thần Gió: Sun-warmed ancient sandstone temple altar high above the clouds
+    for(let y=-1;y<560;y+=56){
+      for(let x=((y+1)/56)%2?-50:0;x<1000;x+=100){
+        const shade=(rand()-.5)*16;
+        c.fillStyle=`rgb(${224+shade|0},${190+shade*.8|0},${142+shade*.6|0})`;
+        c.fillRect(x+2,y+2,96,52);
+        c.fillStyle='rgba(255,248,224,.24)';c.fillRect(x+2,y+2,96,2.5);
+        c.fillStyle='rgba(110,74,48,.18)';c.fillRect(x+2,y+52,96,2.5);
+      }
+    }
+    // Golden sunset glow across sky-altar
+    const altarGlow=c.createRadialGradient(500,280,50,500,280,520);
+    altarGlow.addColorStop(0,'rgba(255,238,176,.24)');altarGlow.addColorStop(1,'rgba(176,84,54,.16)');
+    c.fillStyle=altarGlow;c.fillRect(0,0,1000,560);
+    // Carved cloud scroll motifs in the 4 corners
+    c.globalAlpha=.35;
+    for(const [cx,cy] of [[68,54],[932,54],[68,506],[932,506]]){
+      oval(c,cx,cy,26,12,null,'#8f3c2d',2);oval(c,cx+12,cy-5,14,8,null,'#8f3c2d',1.6);
+    }
+    c.globalAlpha=1;
   } else {
     // Hội Pháo Hoa: Dark wet granite pier slabs reflecting fireworks overhead
     for(let y=-1;y<560;y+=48){
@@ -599,6 +695,75 @@ export function drawMapLive(c,mapId,state,now,fx={}) {
       c.restore();
     }
     windRibbons(c,state.wind||0,now);
+  } else if(mapId==='tramsen'){
+    // Swimming golden koi silhouettes beneath the translucent moonlit water
+    for(let k=0;k<3;k++){
+      const ang=now*(.42+k*.12)+k*2.1;
+      const kx=500+Math.cos(ang)*(260-k*55), ky=280+Math.sin(ang*1.3)*(175-k*30);
+      const dir=Math.atan2(Math.cos(ang*1.3)*1.3*(175-k*30),-Math.sin(ang)*(260-k*55));
+      c.save();c.translate(kx,ky);c.rotate(dir);c.globalAlpha=.36;
+      oval(c,0,0,14,5.5,k%2?'#ff9854':'#ffd275');
+      poly(c,[[-12,0],[-21,-5+Math.sin(now*9+k)*3],[-21,5+Math.sin(now*9+k)*3]],'#ffb26b',null);
+      c.restore();
+    }
+    // 2 Bouncing Lotus Pads (Lá Sen Đàn Hồi) with pink blossoms!
+    for(let idx=0;idx<LOTUS_PADS.length;idx++){
+      const pad=LOTUS_PADS[idx], pulse=idx===0?(fx.lotusTop||0):(fx.lotusBot||0);
+      const sc=1+Math.sin(now*2.8+idx*2)*.035+pulse*.22;
+      c.save();c.translate(pad.x,pad.y);c.scale(sc,sc);
+      // Expanding water ripple rings
+      const rip=(now*.7+idx*.5)%1;
+      c.strokeStyle=`rgba(148,242,226,${((1-rip)*.42).toFixed(3)})`;c.lineWidth=1.8;
+      c.beginPath();c.arc(0,0,pad.r+4+rip*22,0,TAU);c.stroke();
+      if(pulse>.04){
+        c.save();c.globalCompositeOperation='lighter';
+        glowDisc(c,0,0,pad.r+28+pulse*26,`rgba(255,180,210,${(pulse*.65).toFixed(3)})`,'rgba(120,240,210,0)');
+        c.restore();
+      }
+      // Notched emerald lotus pad
+      c.fillStyle='#2f8c6e';c.strokeStyle='#153c34';c.lineWidth=2.2;
+      c.beginPath();c.moveTo(0,0);c.arc(0,0,pad.r,0.22,TAU-0.22);c.closePath();c.fill();c.stroke();
+      // Leaf veins
+      c.strokeStyle='rgba(176,245,212,.45)';c.lineWidth=1.2;
+      for(let v=1;v<=7;v++){const a=v*TAU/8;line(c,[[0,0],[Math.cos(a)*(pad.r-3),Math.sin(a)*(pad.r-3)]],'rgba(176,245,212,.45)',1.1);}
+      // Glowing pink lotus flower crown in center
+      for(let p=0;p<6;p++){
+        c.save();c.rotate(p*TAU/6+now*.3);
+        poly(c,[[0,-2],[4.5,-10],[0,-15],[-4.5,-10]],p%2?'#ff9cb4':'#ffc8d8','#7d2e42',1);
+        c.restore();
+      }
+      oval(c,0,0,4.5,4.5,'#ffe87a','#8f5d24',1.2);
+      c.restore();
+    }
+  } else if(mapId==='dinhmay'){
+    // Twin Swirling Sky-Cyclone Vortices (Lốc Xoáy Tầng Mây)
+    for(let idx=0;idx<CYCLONES.length;idx++){
+      const cyc=CYCLONES[idx], spin=now*3.4*cyc.dir, pulse=fx.cyclonePulse||0;
+      c.save();c.translate(cyc.x,cyc.y);
+      c.save();c.globalCompositeOperation='lighter';
+      glowDisc(c,0,0,cyc.r*.95,`rgba(126,232,224,${(.18+pulse*.24).toFixed(3)})`,'rgba(255,218,128,0)');
+      c.restore();
+      // 3 swirling spiral wind ribbons
+      for(let arm=0;arm<3;arm++){
+        c.save();c.rotate(spin+arm*TAU/3);
+        c.strokeStyle=arm%2?'rgba(255,244,196,.68)':'rgba(92,224,210,.72)';
+        c.lineWidth=2.4;
+        c.beginPath();
+        for(let s=0;s<=18;s++){
+          const t=s/18, a=t*2.4*cyc.dir, rad=10+t*(cyc.r-12);
+          const px=Math.cos(a)*rad, py=Math.sin(a)*rad;
+          s?c.lineTo(px,py):c.moveTo(px,py);
+        }
+        c.stroke();c.restore();
+      }
+      // Outer dotted range boundary
+      c.strokeStyle='rgba(255,232,164,.36)';c.lineWidth=1.6;c.setLineDash([5,6]);
+      c.beginPath();c.arc(0,0,cyc.r,0,TAU);c.stroke();c.setLineDash([]);
+      // Luminous vortex eye
+      oval(c,0,0,10,10,'#fff5cc','#2a7b78',2);
+      oval(c,0,0,4,4,'#4fe6d2');
+      c.restore();
+    }
   } else {
     // Hội Pháo Hoa: Gliding Vòng Lửa Pháo Hoa (Firework Ring) + 2 Carved Stone Lantern Pillars!
     const ry=state.ringY??H/2;
@@ -754,8 +919,14 @@ function skinColor(value,fallback) {
   let hash=0;for(const letter of value)hash=(hash*31+letter.charCodeAt(0))>>>0;
   return colorChoices[hash%colorChoices.length];
 }
+function skinSpec(value,fallbackColor,fallbackStyle='hoi',fallbackAccent='#f7d07a') {
+  if(value&&typeof value==='object')return {color:skinColor(value.color,fallbackColor),style:value.style||fallbackStyle,accent:skinColor(value.accent,fallbackAccent)};
+  return {color:skinColor(value,fallbackColor),style:fallbackStyle,accent:fallbackAccent};
+}
 
-export function drawFan(c,x,y,ang,op,k,fanColor,charge=0,ultArmed=false) {
+export function drawFan(c,x,y,ang,op,k,fanSpec,charge=0,ultArmed=false,time=0) {
+  const spec=skinSpec(fanSpec,'#ebc882','tre','#8c5a32');
+  const fanColor=ultArmed?'#ffcb5e':spec.color, acc=spec.accent, st=spec.style;
   c.save();c.translate(x,y);c.rotate(ang);c.scale(k,k);
   const spread=.3+op*.69;const edge=[];
   for(let i=0;i<=8;i++){const a=-spread+spread*i/4,r=35+(i%2?-.8:1.3);edge.push([Math.cos(a)*r,Math.sin(a)*r]);}
@@ -765,13 +936,207 @@ export function drawFan(c,x,y,ang,op,k,fanColor,charge=0,ultArmed=false) {
     glowDisc(c,18,0,r,ultArmed?'rgba(255,156,64,.65)':`rgba(255,214,102,${(charge*.48).toFixed(3)})`,'rgba(255,168,68,0)');
     c.restore();
   }
-  poly(c,[[-4,0],...edge],ultArmed?'#ffcb5e':(fanColor||'#e8be73'),INK,1.8);
-  for(let i=0;i<edge.length;i++)line(c,[[0,0],[edge[i][0]*.96,edge[i][1]*.96]],i%2?'#b28050':'#ffdf9b',1.1);
-  line(c,[[-7,0],[3,0]],'#805444',3);oval(c,-1,0,1.7,1.7,cream);c.restore();
+  if(st==='sen'){
+    // Quạt cánh sen: Sculpted multi-layered blooming lotus petals
+    for(let i=-2;i<=2;i++){
+      c.save();c.rotate(i*spread*.44);
+      poly(c,[[0,0],[16,-7],[34,-4],[41,0],[34,4],[16,7]],i%2?acc:fanColor,INK,1.6);
+      line(c,[[4,0],[33,0]],'#b04665',1);
+      c.restore();
+    }
+    oval(c,6,0,5,5,'#ffe87a',INK,1.4);
+  } else if(st==='bang'){
+    // Quạt băng lam: Faceted crystalline snowflake frost shards
+    for(let i=-2;i<=2;i++){
+      c.save();c.rotate(i*spread*.45);
+      const len=i===0?42:Math.abs(i)===1?37:31;
+      poly(c,[[0,0],[14,-4.5],[len,0],[14,4.5]],i%2?acc:fanColor,'#1c3f57',1.6);
+      line(c,[[5,0],[len-4,0]],'#ffffff',1.3);
+      c.restore();
+    }
+    star(c,12,0,6.5,2.8,4,time*2,'#ffffff','#2a6a8a');
+  } else if(st==='batieu'){
+    // Quạt Ba Tiêu Lửa: Huge curved serrated tropical leaf burning with live flame tips
+    poly(c,[[-4,0],[10,-16],[22,-20],[28,-12],[39,-16],[45,-5],[41,0],[45,5],[39,16],[28,12],[22,20],[10,16]],fanColor,INK,2);
+    poly(c,[[6,0],[18,-10],[35,-8],[38,0],[35,8],[18,10]],acc,null);
+    line(c,[[-6,0],[40,0]],'#fff3b8',2.4);
+    for(let i=-1;i<=1;i++){
+      const fl=4+Math.sin(time*14+i*2)*2.5;
+      oval(c,43,i*11,fl,3.5,'rgba(255,232,110,.85)');
+    }
+  } else if(st==='nguyet'){
+    // Trăng Khuyết Đao Quạt: Crescent moon silver-indigo blade with glowing starlight runes
+    c.save();
+    c.fillStyle=fanColor;c.strokeStyle=INK;c.lineWidth=2;
+    c.beginPath();c.arc(10,0,28,-spread*1.05,spread*1.05);
+    c.arc(18,0,18,spread*.9,-spread*.9,true);c.closePath();c.fill();c.stroke();
+    // Silver razor crescent rim
+    c.strokeStyle=acc;c.lineWidth=3;
+    c.beginPath();c.arc(10,0,27,-spread*.98,spread*.98);c.stroke();
+    // Glowing star rune at midpoint
+    star(c,29,0,5.5,2.2,4,time*2.5,'#fff7cc',INK);
+    line(c,[[-5,0],[24,0]],acc,2);
+    c.restore();
+  } else if(st==='trongdong'){
+    // Quạt Trống Đồng: Ceremonial Đông Sơn bronze sun-disc with 12-ray Lạc Việt star
+    oval(c,18,0,22,22,fanColor,INK,2.2);
+    oval(c,18,0,17,17,null,acc,2);
+    oval(c,18,0,12,12,'#8f6224',INK,1.3);
+    star(c,18,0,11,4.5,8,time*.7,'#ffe48f',INK);
+    oval(c,18,0,3.2,3.2,'#fff8d6');
+  } else if(st==='phongthan'){
+    // Quạt Phong Thần: Sweeping layered phoenix/peacock wind plumes with gold eye spots
+    for(let i=-3;i<=3;i++){
+      c.save();c.rotate(i*spread*.31);
+      const len=41-Math.abs(i)*2.5;
+      poly(c,[[0,0],[14,-4],[len-4,-5],[len,0],[len-4,5],[14,4]],i%2?'#299e8e':fanColor,INK,1.5);
+      oval(c,len-9,0,4.5,2.6,acc,'#1e4c48',1);
+      oval(c,len-8,0,1.8,1.3,'#243d52');
+      c.restore();
+    }
+  } else if(st==='kim'){
+    // Quạt Kim Ngân: Royal gold folding fan with crimson lacquer band & silk tassel
+    poly(c,[[-4,0],...edge],fanColor,INK,1.9);
+    const inner=edge.map(([ex,ey])=>[ex*.76,ey*.76]);
+    poly(c,[[4,0],...inner],acc,null);
+    for(let i=0;i<edge.length;i++)line(c,[[0,0],[edge[i][0]*.96,edge[i][1]*.96]],'#fff3be',1.3);
+    line(c,[[-6,0],[-14,5+Math.sin(time*8)*2]],acc,2.4);
+  } else {
+    // Quạt mo tre: Classic woven bamboo fan
+    poly(c,[[-4,0],...edge],fanColor,INK,1.8);
+    for(let i=0;i<edge.length;i++)line(c,[[0,0],[edge[i][0]*.96,edge[i][1]*.96]],i%2?acc:'#ffdf9b',1.2);
+  }
+  line(c,[[-7,0],[3,0]],'#6e4635',3.2);oval(c,-1,0,1.9,1.9,cream);c.restore();
+}
+
+function drawAura(c,spec,time){
+  const st=spec.style, col=spec.color, acc=spec.accent;
+  c.save();
+  c.globalCompositeOperation='lighter';
+  glowDisc(c,0,6,34,col+'44','rgba(0,0,0,0)');
+  c.globalCompositeOperation='source-over';
+  if(st==='hoa'){
+    // Orbiting pink peach blossoms
+    for(let i=0;i<6;i++){
+      const a=time*2.2+i*TAU/6, px=Math.cos(a)*26, py=6+Math.sin(a)*10;
+      c.save();c.translate(px,py);c.rotate(a*2);
+      oval(c,0,0,4.5,2.6,i%2?col:acc,'#8a3852',.9);c.restore();
+    }
+  } else if(st==='tuyet'){
+    // Spinning frost diamond crystals
+    c.strokeStyle='rgba(168,242,255,.55)';c.lineWidth=1.5;
+    c.beginPath();c.ellipse(0,7,26,9.5,0,0,TAU);c.stroke();
+    for(let i=0;i<5;i++){
+      const a=-time*2.4+i*TAU/5, px=Math.cos(a)*26, py=7+Math.sin(a)*9.5;
+      star(c,px,py,5,2.2,4,time*3+i,i%2?acc:col,'#21607a');
+    }
+  } else if(st==='lua'){
+    // Swirling phoenix fire embers
+    c.strokeStyle='rgba(255,146,56,.62)';c.lineWidth=2.2;
+    c.beginPath();c.ellipse(0,7,25,9,0,time*4,time*4+4.2);c.stroke();
+    for(let i=0;i<7;i++){
+      const a=time*3.5+i*TAU/7, px=Math.cos(a)*25, py=6+Math.sin(a)*9-Math.abs(Math.sin(time*5+i))*6;
+      oval(c,px,py,3.2,3.2,i%2?acc:col);
+    }
+  } else if(st==='rong'){
+    // Majestic golden dragon-cloud halo
+    c.strokeStyle=col;c.lineWidth=2.4;
+    c.beginPath();c.ellipse(0,7,28,10.5,0,time*2.5,time*2.5+4.6);c.stroke();
+    c.strokeStyle=acc;c.lineWidth=1.8;
+    c.beginPath();c.ellipse(0,7,23,8.5,0,-time*3,-time*3+3.8);c.stroke();
+    for(let i=0;i<4;i++){
+      const a=time*2.8+i*TAU/4, px=Math.cos(a)*28, py=7+Math.sin(a)*10.5;
+      star(c,px,py,5.2,2.2,4,time*2,col,INK);
+    }
+  }
+  c.restore();
+}
+
+function drawHat(c,spec,t,time){
+  const st=spec.style, col=spec.color, acc=spec.accent;
+  c.save();
+  if(st==='nonla'){
+    // Iconic Vietnamese Conical Nón Lá + fluttering crimson chin ribbon!
+    const flutter=Math.sin(time*6)*2.5;
+    line(c,[[-10,-31],[-16,-19+flutter],[-21,-13+flutter*1.4]],acc,2.4);
+    line(c,[[8,-31],[12,-20-flutter*.5]],acc,2);
+    poly(c,[[-26,-31],[0,-53],[26,-31],[12,-28],[-12,-28]],col,INK,1.9);
+    line(c,[[-19,-36],[0,-44],[19,-36]],'#c4a562',1.2);
+    line(c,[[-12,-42],[0,-48],[12,-42]],'#c4a562',1.1);
+    oval(c,0,-52,2.5,2.5,acc,INK,1);
+  } else if(st==='tuyet'){
+    // Cozy winter fur ushanka snow hood with fluffy trim & pom-pom
+    poly(c,[[-16,-33],[-14,-47],[0,-50],[14,-46],[15,-33]],col,INK,1.9);
+    oval(c,-15,-30,5,7,acc,INK,1.4);oval(c,14,-30,5,7,acc,INK,1.4);
+    poly(c,[[-17,-33],[17,-33],[16,-28],[-17,-28]],acc,INK,1.5);
+    oval(c,0,-52+Math.sin(time*7)*1.2,5.5,5.5,'#ffffff',INK,1.5);
+  } else if(st==='lan'){
+    // Golden Lion Dance Crown with curved horns, mirror & bouncing pom-pom
+    poly(c,[[-15,-33],[-18,-44],[-6,-47],[8,-47],[16,-40],[14,-32]],col,INK,1.9);
+    // Curved twin horns
+    poly(c,[[-12,-44],[-20,-54],[-8,-48]],acc,INK,1.6);
+    poly(c,[[8,-45],[16,-54],[13,-42]],acc,INK,1.6);
+    // Forehead gold mirror & fluffy trim
+    oval(c,4,-39,4.5,4.5,'#fff4be',INK,1.4);
+    line(c,[[-16,-33],[15,-33]],'#fff3d4',3.2);
+    // Bouncing festival pom-pom on spring
+    const by=-56+Math.sin(time*11)*2.5;
+    line(c,[[0,-46],[0,by+4]],INK,1.5);
+    oval(c,0,by,4.5,4.5,acc,INK,1.4);
+  } else if(st==='ongdia'){
+    // Ông Địa festive twin-topknot headband + golden bells
+    poly(c,[[-16,-34],[16,-34],[15,-39],[-15,-39]],acc,INK,1.6);
+    oval(c,-11,-43,5.5,5.5,'#2d242a',INK,1.6);oval(c,9,-43,5.5,5.5,'#2d242a',INK,1.6);
+    oval(c,-11,-43,2.3,2.3,col);oval(c,9,-43,2.3,2.3,col);
+    line(c,[[-15,-37],[-23,-30+Math.sin(time*7)*2]],acc,2.5);
+    oval(c,2,-36.5,3.4,3.4,'#ffe47a',INK,1.2);
+  } else if(st==='taicao'){
+    // Animated twitching Spirit Fox Ears + shrine bell hairpin!
+    const tw=Math.sin(time*5.5)*.08;
+    c.save();c.translate(-9,-36);c.rotate(-.22+tw);
+    poly(c,[[-6,2],[-2,-18],[7,0]],col,INK,1.8);
+    poly(c,[[-3,-1],[-1,-12],[4,-1]],acc,null);
+    c.restore();
+    c.save();c.translate(7,-36);c.rotate(.18-tw);
+    poly(c,[[-6,0],[2,-18],[6,2]],col,INK,1.8);
+    poly(c,[[-3,-1],[1,-12],[3,-1]],acc,null);
+    c.restore();
+    // Shrine bell + red cord
+    oval(c,-1,-37,3.8,3.8,'#ffd966',INK,1.3);
+    line(c,[[-1,-34],[-14,-29]],acc,2);
+  } else if(st==='nontre'){
+    // Wide-brimmed Ronin woven bamboo hat + dramatic fluttering crimson scarf
+    const fl=Math.sin(time*8)*3;
+    line(c,[[-14,-31],[-28,-24+fl],[-35,-18+fl*1.2]],acc,3.4);
+    poly(c,[[-31,-32],[0,-47],[31,-32],[16,-29],[-16,-29]],col,INK,2);
+    line(c,[[-22,-35],[0,-41],[22,-35]],'#8c7a5c',1.4);
+    line(c,[[-30,-32],[30,-32]],acc,2.2);
+  } else if(st==='sungrong'){
+    // Dragon King Crown with golden coral antlers & floating glowing pearl!
+    poly(c,[[-15,-34],[15,-34],[13,-40],[-13,-40]],col,INK,1.8);
+    // Sweeping branched dragon antlers
+    line(c,[[-10,-39],[-18,-52],[-25,-56]],col,3.6);line(c,[[-16,-48],[-11,-56]],col,2.6);
+    line(c,[[9,-39],[17,-52],[24,-56]],col,3.6);line(c,[[15,-48],[10,-56]],col,2.6);
+    // Floating glowing jade-fire pearl between antlers
+    const py=-53+Math.sin(time*5)*2.2;
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,0,py,11,'rgba(92,245,220,.65)','rgba(255,220,100,0)');
+    c.restore();
+    oval(c,0,py,4.4,4.4,acc,INK,1.4);oval(c,-1,py-1,1.6,1.6,'#ffffff');
+  } else {
+    // Khăn đóng gấm đỏ: Ornate coiled Vietnamese festival turban + central jade-gold brooch
+    poly(c,[[-15,-33],[-14,-44],[0,-48],[14,-44],[14,-33]],col,INK,1.9);
+    line(c,[[-14,-38],[14,-41]],acc,1.8);line(c,[[-13,-42],[13,-37]],acc,1.6);
+    line(c,[[-15,-34],[15,-34]],acc,2.8);
+    oval(c,2,-40,4,4.6,'#ffe27a',INK,1.4);oval(c,2,-40,2,2.4,'#2aa38f');
+  }
+  c.restore();
 }
 
 export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPos=null) {
-  const t=teamPalette[team%2], coat=skinColor(typeof outfit==='string'?outfit:outfit?.color||outfit?.coat||outfit?.body,t.coat);
+  const t=teamPalette[team%2];
+  const coatSpec=skinSpec(typeof outfit==='string'?outfit:(outfit?.coat||outfit?.color||outfit?.body),t.coat,'hoi',t.fringe);
+  const coat=coatSpec.color, coatSt=coatSpec.style, coatAcc=coatSpec.accent;
   const dx=look.dx||0,dy=look.dy||0,speed=Math.hypot(dx,dy),pace=Math.min(1,speed/190);
   const beat=time*11+team*2+(p.index||0),bob=Math.sin(beat)*pace*1.8+.85*Math.sin(time*3.2+team+(p.index||0));
   const dir=team===0?1:-1;
@@ -801,6 +1166,11 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
   }
   oval(c,1,10,22*sx,6.5,'rgba(32,22,30,.22)');
 
+  // Optional equipped Aura underfoot!
+  if(outfit?.aura&&outfit.aura!=='default'){
+    drawAura(c,skinSpec(outfit.aura,'#ffd55a','rong','#52f0d8'),time);
+  }
+
   // Swirling Spirit Ready / Ultimate Armed aura
   if(ultReady){
     c.save();c.globalCompositeOperation='lighter';
@@ -815,9 +1185,60 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
   c.save();c.scale(dir*sx,sy);c.translate(0,bob);c.rotate(Math.max(-.12,Math.min(.12,dy*.00045))*dir);
   const shoe=(x,y)=>{oval(c,x,y,6.5,3.5,'#44404a',INK,1.5);line(c,[[x-3,y-1],[x+2,y-1]],cream,1.3)};
   shoe(-9,7+Math.sin(beat)*pace*3);shoe(9,7-Math.sin(beat)*pace*3);
+
+  // Back silhouette layer per coat style (fox tails, war cape, swordsman cloak, flowing ribbons!)
+  const wave=Math.sin(time*6+(p.index||0))*3;
+  if(coatSt==='holy'){
+    // 3 fluffy animated swaying Spirit Fox Tails!
+    for(let ti=-1;ti<=1;ti++){
+      const tw=Math.sin(time*5+ti*1.4)*4;
+      poly(c,[[-12,-6],[-26,-15+ti*9+tw],[-36,-11+ti*11+tw],[-32,-4+ti*10+tw],[-16,0]],'#fff8f0',INK,1.6);
+      poly(c,[[-29,-13+ti*10+tw],[-36,-11+ti*11+tw],[-32,-6+ti*10+tw]],coatAcc,null);
+    }
+  } else if(coatSt==='rong'){
+    // Billowing crimson General War Cape
+    poly(c,[[-12,-16],[-30,-10+wave],[-34,4+wave],[-18,6],[-10,-2]],coatAcc,INK,1.8);
+    line(c,[[-28,2+wave],[-16,4]],'#ffd966',2.2);
+  } else if(coatSt==='kiem'){
+    // Windswept Wandering Swordsman Cloak + floating scarf
+    poly(c,[[-10,-16],[-31,-14+wave],[-36,-2+wave*1.2],[-22,5],[-10,0]],'#1d2a3d',INK,1.8);
+    line(c,[[-14,-13],[-32,-17-wave]],coatAcc,3);
+  } else if(coatSt==='dao'||coatSt==='may'){
+    // Twin silk floating festival ribbons
+    line(c,[[-12,-12],[-26,-16+wave],[-34,-9-wave]],coatAcc,3.2);
+    line(c,[[-10,-6],[-24,-4-wave],[-31,3+wave]],coat,2.6);
+  } else {
+    poly(c,[[-15,-11],[-27,-13],[-25,-9],[-30,-6],[-19,-4],[-22,0],[-10,-3]],t.cloth,INK,1.6);
+  }
+
+  // Main torso tunic / armor / robe with rich detailing
   poly(c,[[-14,-15],[-18,-6],[-12,4],[0,6],[12,3],[15,-10],[8,-18]],coat,INK,1.9);
-  poly(c,[[-15,-11],[-27,-13],[-25,-9],[-30,-6],[-19,-4],[-22,0],[-10,-3]],t.cloth,INK,1.6);
-  line(c,[[-13,-1],[-4,2],[8,1]],t.fringe,2.2);line(c,[[1,-12],[2,2]],t.shadow,1.8);
+  if(coatSt==='rong'){
+    // Layered gold scale plates + crimson belt + brass chest emblem
+    poly(c,[[-17,-14],[-8,-18],[0,-11],[-13,-8]],'#f5cc64',INK,1.5);
+    poly(c,[[4,-17],[16,-13],[14,-7],[4,-10]],'#f5cc64',INK,1.5);
+    line(c,[[-14,-2],[13,-2]],coatAcc,3.2);
+    oval(c,1,-6,4.2,4.2,'#ffe480',INK,1.3);
+  } else if(coatSt==='holy'){
+    // Shrine kimono V-collar + sacred red cord bow
+    line(c,[[-7,-15],[2,-4],[9,-14]],coatAcc,2.6);
+    line(c,[[-13,0],[12,-1]],coatAcc,3.2);
+    oval(c,2,-1,3.2,3.2,'#ffd86b',INK,1.1);
+  } else if(coatSt==='kiem'){
+    // Diagonal woven sash + sword hilt peeking behind shoulder
+    line(c,[[-12,-14],[11,2]],coatAcc,3);
+    line(c,[[-16,-17],[-23,-25]],'#d6aa54',3.2);
+  } else if(coatSt==='phaohoa'){
+    // Gold firework starbursts embroidered on midnight jacket
+    line(c,[[-13,-1],[-4,2],[10,1]],coatAcc,2.4);
+    star(c,-3,-6,5,1.8,4,time,coatAcc,null);star(c,7,-10,3.5,1.3,4,-time,'#fff5c4',null);
+  } else if(coatSt==='ngoc'){
+    // Imperial teal diagonal lapel + pearl frog buttons
+    line(c,[[-6,-16],[7,-9],[6,3]],coatAcc,2.4);
+    oval(c,4,-10,1.7,1.7,'#fff9e6');oval(c,5,-5,1.7,1.7,'#fff9e6');
+  } else {
+    line(c,[[-13,-1],[-4,2],[8,1]],coatAcc,2.4);line(c,[[1,-12],[2,2]],t.shadow,1.8);
+  }
   poly(c,[[-16,-34],[-21,-29],[-19,-23],[-23,-18],[-17,-15],[-20,-10],[-12,-10],[-10,-6],[-2,-8],[5,-5],[9,-9],[16,-8],[16,-16],[23,-18],[20,-28],[12,-32]],t.fringe,INK,2);
   oval(c,-2,-23,19,15,coat,INK,1.7);
   oval(c,-17,-30,7.5,7,t.cloth,INK,1.8);arc(c,-17,-30,3.7,0,Math.PI*1.55,t.shadow,1.5);
@@ -829,7 +1250,7 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
   line(c,[[5,-11],[13,-9.8],[18,-11]],INK,1.5);poly(c,[[7,-11],[9,-7],[11,-11]],cream,INK,.8);
   line(c,[[-9,-21],[-3,-24],[-4,-19],[0,-20]],cream,1.7);
   if(outfit?.hat&&outfit.hat!=='default'&&outfit.hat!=='base'){
-    poly(c,[[-14,-35],[-7,-45],[5,-47],[9,-36]],skinColor(outfit.hat,t.shadow),INK,1.8);line(c,[[-15,-35],[12,-36]],t.fringe,3)
+    drawHat(c,skinSpec(outfit.hat,t.shadow,'khandong',t.fringe),t,time);
   }
   c.restore();
 
@@ -843,7 +1264,7 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
     arc(c,0,-8,34,ang-.72,ang+.72,'#ffd16b',2.5);
     c.restore();
   }
-  drawFan(c,dir*(12+4*swing),-7+bob,fanAng,.63+.34*charge+.12*swing,.82+.1*swing,skinColor(outfit?.fan,'#ebc882'),charge,p.ultArmed);
+  drawFan(c,dir*(12+4*swing),-7+bob,fanAng,.63+.34*charge+.12*swing,.82+.1*swing,outfit?.fan,charge,p.ultArmed,time);
 
   if(charge>.06){
     c.save();

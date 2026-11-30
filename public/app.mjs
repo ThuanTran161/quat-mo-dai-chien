@@ -1,4 +1,4 @@
-import {MAPS,ULTS,ARCADE_STAGES} from '/shared/engine.mjs';
+import {MAPS,ULTS,STORY_CHAPTERS} from '/shared/engine.mjs';
 import {mountCourt} from './court.mjs';
 import {drawPlayer} from './court-art.mjs';
 import {openLobby} from './lobby.mjs';
@@ -25,7 +25,42 @@ const info={
   dinh:{name:'Sân đình đêm hội',hint:'Đánh dội trống hai biên để bật lực cực mạnh.'},
   noel:{name:'Đêm Noel',hint:'Sân tuyết rơi thực tế, trượt biên mở góc gôn.'},
   denlong:{name:'Phố đèn lồng',hint:'Mượn gió dọc uốn cong đường đèn lồng.'},
-  phaohoa:{name:'Hội Pháo Hoa',hint:'Xuyên vòng lửa kích Đèn Pháo, bật trụ đá.',badge:'MỚI'}
+  phaohoa:{name:'Hội Pháo Hoa',hint:'Xuyên vòng lửa kích Đèn Pháo, bật trụ đá.'},
+  tramsen:{name:'Đầm Sen Trăng Vàng',hint:'Hai lá sen đàn hồi bật nảy đèn tăng tốc đầy bất ngờ.',badge:'MỚI'},
+  dinhmay:{name:'Đỉnh Mây Thần Gió',hint:'Hai mắt lốc xoáy tầng mây bẻ cong quỹ đạo đèn.',badge:'MỚI'}
+};
+const MAP_ORDER=['dinh','noel','denlong','phaohoa','tramsen','dinhmay'];
+const SLOT_TABS=[['all','Tất cả'],['coat','Trang phục'],['fan','Quạt'],['hat','Mũ & Đầu'],['aura','Hào quang']];
+const RARITY_LABEL={basic:'Cơ bản',fine:'Tinh xảo',epic:'Sử thi',legend:'Truyền thuyết'};
+const SKIN_FALLBACK={
+  lac:{style:'hoi',color:'#bf5538',accent:'#f7d07a'},
+  ngoc:{style:'ngoc',color:'#238f84',accent:'#b7f2e4'},
+  may:{style:'may',color:'#6f569c',accent:'#e4d2ff'},
+  'ao-phao-hoa':{style:'phaohoa',color:'#b32f53',accent:'#ffd56b'},
+  'kiem-khach':{style:'kiem',color:'#2d4059',accent:'#d9534f'},
+  'giap-rong':{style:'rong',color:'#c98c24',accent:'#c9332b'},
+  'ho-ly':{style:'holy',color:'#f5efe6',accent:'#d44337'},
+  dao:{style:'dao',color:'#d65e88',accent:'#ffdce8'},
+  tre:{style:'tre',color:'#eab26c',accent:'#8c5a32'},
+  sen:{style:'sen',color:'#e87a96',accent:'#fff0f5'},
+  bang:{style:'bang',color:'#66c9e0',accent:'#e4fbff'},
+  'ba-tieu':{style:'batieu',color:'#d94826',accent:'#ffe270'},
+  'nguyet-luong':{style:'nguyet',color:'#4d5a9e',accent:'#e6f0ff'},
+  'trong-dong':{style:'trongdong',color:'#b88635',accent:'#4dc2b0'},
+  kim:{style:'kim',color:'#eab63e',accent:'#c8372d'},
+  'phong-than':{style:'phongthan',color:'#3cd1b8',accent:'#ffe47a'},
+  'mu-hoi':{style:'khandong',color:'#c8432e',accent:'#f7d06b'},
+  'non-la':{style:'nonla',color:'#ebd39b',accent:'#d44137'},
+  'mu-dem':{style:'tuyet',color:'#5882a6',accent:'#f4fbff'},
+  'mu-trung-thu':{style:'ongdia',color:'#e89c3a',accent:'#c9382b'},
+  'tai-cao':{style:'taicao',color:'#fff4ec',accent:'#d94436'},
+  'mu-lan-vang':{style:'lan',color:'#f0b634',accent:'#c9362b'},
+  'mu-kiem-si':{style:'nontre',color:'#4a443c',accent:'#d43c32'},
+  'sung-rong':{style:'sungrong',color:'#f0b83c',accent:'#4de6cf'},
+  'hao-quang-hoa':{style:'hoa',color:'#ff8fb1',accent:'#ffe6ee'},
+  'hao-quang-tuyet':{style:'tuyet',color:'#7ce6ff',accent:'#ffffff'},
+  'hao-quang-lua':{style:'lua',color:'#ff7a33',accent:'#ffe87a'},
+  'hao-quang-rong':{style:'rong',color:'#ffd55a',accent:'#52f0d8'},
 };
 const defaultBotCfg=()=>({
   diff:saved('diff','normal'),
@@ -38,28 +73,70 @@ const defaultBotCfg=()=>({
 });
 let botCfg={...defaultBotCfg(),...saved('botCfg',{})};
 let mapId=saved('map','dinh');if(!info[mapId])mapId='dinh';
-let profile=saved('profile',{items:[],user:null,equipped:{},inventory:[]}),page='home',room=null,court=null,playing=false,toastTimer,profileLive=false,previewFrame=0;
-let activeArcadeStage=null;
+let profile=saved('profile',{items:[],user:null,equipped:{},inventory:[]}),page='home',room=null,court=null,playing=false,toastTimer,profileLive=false,previewFrame=0,bossPreviewFrame=0;
+let closetTab='all',closetPreview=null;
 const game=$('#game'),accountButton=$('#accountButton');
 function toast(s){$('#toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',3100);}
 const portable=document.body.classList.contains('portable');
 async function api(path,data){if(portable)throw Error('Đang dùng bản chơi offline.');const res=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),cache:'no-store'});const v=await res.json().catch(()=>({}));if(!res.ok)throw Error(v.error||'Yêu cầu chưa thành công.');return v;}
 function setProfile(p){profile=p;profileLive=true;save('profile',p);header();}
 function header(){accountButton.innerHTML=icon('user')+esc(profile.user?.name||'Tài khoản');$('#balance').innerHTML='<span class="gold">'+icon('coin')+'</span>'+esc(profile.user?.coins??0)+' xu';document.querySelectorAll('nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));}
-function modal(html){content.innerHTML=html;if(!dlg.open)dlg.showModal();}
-function closeModal(){if(dlg.open)dlg.close();}
+function modal(html){cancelAnimationFrame(bossPreviewFrame);content.innerHTML=html;if(!dlg.open)dlg.showModal();}
+function closeModal(){cancelAnimationFrame(bossPreviewFrame);if(dlg.open)dlg.close();}
 $('.x').onclick=closeModal;dlg.onclick=e=>{if(e.target===dlg&&e.clientX>0){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();}};
 function btn(label,act,cl='action',extra=''){return '<button class="'+cl+'" data-act="'+act+'"'+extra+'>'+label+'</button>';}
 function ultName(id){return ULTS.find(u=>u.id===id)?.short||'Ba Tiêu';}
 function ultDesc(id){return ULTS.find(u=>u.id===id)?.desc||'';}
 
+function getStoryProgress(){
+  const prog=saved('storyProgress',{});
+  const legacy=Math.min(STORY_CHAPTERS.length,Math.max(0,Number(saved('arcadeCleared',0))||0));
+  for(let i=0;i<legacy;i++){
+    const id=STORY_CHAPTERS[i].id;
+    if(!prog[id])prog[id]={cleared:true,missionDone:false};
+  }
+  return prog;
+}
+function storyClearedCount(prog=getStoryProgress()){
+  let n=0;
+  for(const ch of STORY_CHAPTERS){if(prog[ch.id]?.cleared)n++;else break;}
+  return n;
+}
+function evalStoryMission(missionId,r,won){
+  const s=r?.stats||{};
+  switch(missionId){
+    case 'power1': return (s.powerHits?.[0]||0)>=1;
+    case 'catch2': return (s.catches?.[0]||0)>=2;
+    case 'rally5': return (s.maxRally||0)>=5;
+    case 'ult1': return (s.ults?.[0]||0)>=1;
+    case 'concede1': return !!won&&(r.score?.[1]??99)<=1;
+    case 'power3': return (s.powerHits?.[0]||0)>=3;
+    default: return false;
+  }
+}
+
+function skinSpecOf(itemId){
+  if(!itemId)return null;
+  const it=profile.items?.find(t=>t.id===itemId);
+  if(it)return {color:it.color,style:it.style,accent:it.accent};
+  return SKIN_FALLBACK[itemId]||null;
+}
+function costume(ids={}){
+  const out={};
+  for(const [slot,itemId] of Object.entries(ids||{})){
+    const spec=skinSpecOf(itemId);
+    if(spec)out[slot]=spec;
+  }
+  return out;
+}
+
 function home(){
   page='home';header();
-  const cleared=Math.min(ARCADE_STAGES.length,Math.max(0,Number(saved('arcadeCleared',0))||0));
-  view.innerHTML=`<section class="hero"><div class="hero-art" role="img" aria-label="Lân đỏ múa quạt bên ngôi sao giấy trong tranh khắc lễ hội"></div><div class="hero-copy"><span class="mode-tag">${icon('sparkle',true)} ĐỐI KHÁNG 1v1 · 2v2 · LOẠN ĐẤU</span><h1>QUẠT MO<span>ĐẠI CHIẾN</span></h1><p>Đón đèn, bỏ nhỏ, tích Khí Thế tung Tuyệt Chiêu Ngũ Hành.<br>Chinh phục 4 sân hội và ải Trùm Thần Gió.</p><div class="action-row">${btn(icon('play')+' Đấu máy','bot','action red')}${btn(icon('trophy')+' Thử thách'+(cleared>=ARCADE_STAGES.length?' ★':''),'arcade','action amber')}${btn(icon('people')+' Đấu bạn bè','friends')}</div></div></section>
-  <div class="section-heading"><span class="motif">${icon('sparkle',true)}</span><h2>Chọn sân đấu</h2><span class="rule"></span>${btn(icon('learn')+' Học chiêu','tutorial','link')}</div><div class="map-grid">${['dinh','noel','denlong','phaohoa'].map(id=>'<button class="map '+(id===mapId?'sel':'')+'" data-map="'+id+'" aria-pressed="'+(id===mapId)+'">'+(info[id].badge?'<span class="map-badge">'+info[id].badge+'</span>':'')+'<span class="mark">'+icon('check')+'</span><div class="map-art" style="background-image:url(/map-'+id+'.jpg)"></div><div class="map-text"><span class="map-title">'+info[id].name+'</span><small>'+info[id].hint+'</small></div></button>').join('')}</div>`;
+  const prog=getStoryProgress();
+  const cleared=storyClearedCount(prog);
+  view.innerHTML=`<section class="hero"><div class="hero-art" role="img" aria-label="Lân đỏ múa quạt bên ngôi sao giấy trong tranh khắc lễ hội"></div><div class="hero-copy"><span class="mode-tag">${icon('sparkle',true)} ĐỐI KHÁNG 1v1 · 2v2 · CỐT TRUYỆN 6 CHƯƠNG</span><h1>QUẠT MO<span>ĐẠI CHIẾN</span></h1><p>Đón đèn, bỏ nhỏ, tích Khí Thế tung Tuyệt Chiêu Ngũ Hành.<br>Chinh phục 6 sân hội và hành trình thu hồi Ngọc Quạt Trấn Phong.</p><div class="action-row">${btn(icon('play')+' Đấu máy','bot','action red')}${btn(icon('trophy')+' Cốt truyện'+(cleared>0?' · '+cleared+'/6':''),'arcade','action amber')}${btn(icon('people')+' Đấu bạn bè','friends')}</div></div></section>
+  <div class="section-heading"><span class="motif">${icon('sparkle',true)}</span><h2>Chọn sân đấu (6 sân)</h2><span class="rule"></span>${btn(icon('learn')+' Học chiêu','tutorial','link')}</div><div class="map-grid">${MAP_ORDER.map(id=>'<button class="map '+(id===mapId?'sel':'')+'" data-map="'+id+'" aria-pressed="'+(id===mapId)+'">'+(info[id].badge?'<span class="map-badge">'+info[id].badge+'</span>':'')+'<span class="mark">'+icon('check')+'</span><div class="map-art" style="background-image:url(/map-'+id+'.jpg)"></div><div class="map-text"><span class="map-title">'+info[id].name+'</span><small>'+info[id].hint+'</small></div></button>').join('')}</div>`;
 }
-function costume(ids={}){return Object.fromEntries(Object.entries(ids).map(([s,i])=>[s,profile.items?.find(t=>t.id===i)?.color]).filter(([,v])=>v));}
 function unmount(){court?.();court=null;playing=false;document.body.classList.remove('playing');}
 let syncing=null;
 function syncPractice(){
@@ -67,14 +144,18 @@ function syncPractice(){
   const owner=profile.user.id;
   syncing=(async()=>{for(const r of saved('botHistory',[]).filter(m=>m.owner===owner&&!m.synced&&m.localId)){
     if(profile.user?.id!==owner)return;
-    await api('practice',r);
+    const res=await api('practice',r);
+    if(res?.profile)setProfile(res.profile);
     const current=saved('botHistory',[]);const record=current.find(m=>m.localId===r.localId);
     if(record){record.synced=true;save('botHistory',current);}
   }})().catch(()=>{}).finally(()=>{syncing=null;});
   return syncing;
 }
-function recordPractice(r){
+async function recordPractice(r){
   if(r.mode!=='bot')return;
+  if(!portable&&!profile.user&&r.storyStage&&r.winner===0){
+    try{setProfile(await api('guest',{name:saved('name','Tay quạt')}));}catch{}
+  }
   const bytes=crypto.getRandomValues(new Uint8Array(16)),hex=Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');
   const localId=[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-');
   const data=saved('botHistory',[]);data.unshift({...r,localId,owner:profile.user?.id||null,playedAt:new Date().toISOString()});save('botHistory',data.slice(0,100));syncPractice();
@@ -83,30 +164,46 @@ window.addEventListener('online',()=>{if(!portable)api('me').then(p=>{setProfile
 
 function launch(mode,opts={}){
   closeModal();unmount();playing=true;document.body.classList.add('playing');
-  const arcadeIdx=Number.isInteger(opts.arcadeStage)?opts.arcadeStage:null;
-  activeArcadeStage=arcadeIdx;
-  court=mountCourt(game,{mode,mapId:opts.mapId||mapId,outfit:costume(profile.equipped),...opts,onRecord:recordPractice,
-    onExit:()=>{unmount();activeArcadeStage=null;if(mode==='online')depart();else home();},
+  const storyIdx=Number.isInteger(opts.arcadeStage)?opts.arcadeStage:null;
+  const onRec=r=>{
+    if(storyIdx!==null){
+      const ch=STORY_CHAPTERS[storyIdx];
+      const won=r.winner===0;
+      const missionDone=won&&evalStoryMission(ch.mission?.id,r,won);
+      recordPractice({...r,storyStage:ch.stage,missionDone});
+    } else {
+      recordPractice(r);
+    }
+  };
+  court=mountCourt(game,{mode,mapId:opts.mapId||mapId,outfit:costume(profile.equipped),...opts,onRecord:onRec,
+    onExit:()=>{unmount();if(mode==='online')depart();else home();},
     onFinish:r=>{
       unmount();
       if(mode==='online'&&room?.room)roomView(room.room,room.seat);else home();
       const team=(opts.side??0)%2;
       const won=r.winner===team;
       const st=r.stats?`<div class="stat-chips"><span class="stat-chip">Chuỗi dài nhất: ${r.stats.maxRally||0}</span><span class="stat-chip">Đón gọn: ${r.stats.catches?.[team]||0}</span><span class="stat-chip">Quạt mạnh: ${r.stats.powerHits?.[team]||0}</span><span class="stat-chip">Tuyệt chiêu: ${r.stats.ults?.[team]||0}</span>${r.stats.feints?.[team]?`<span class="stat-chip">Bỏ nhỏ: ${r.stats.feints[team]}</span>`:''}${r.stats.maxSpeed?`<span class="stat-chip">Tốc độ đỉnh: ${r.stats.maxSpeed}</span>`:''}</div>`:'';
-      if(arcadeIdx!==null){
-        const stage=ARCADE_STAGES[arcadeIdx];
+      if(storyIdx!==null){
+        const ch=STORY_CHAPTERS[storyIdx];
+        const missionDone=won&&evalStoryMission(ch.mission?.id,r,won);
         if(won){
-          const prev=Number(saved('arcadeCleared',0))||0;
-          if(arcadeIdx+1>prev)save('arcadeCleared',arcadeIdx+1);
+          const prog=getStoryProgress();
+          const prev=prog[ch.id]||{cleared:false,missionDone:false};
+          prog[ch.id]={cleared:true,missionDone:prev.missionDone||missionDone};
+          save('storyProgress',prog);
+          const cnt=storyClearedCount(prog);
+          save('arcadeCleared',cnt);
+          home();
         }
-        const nextStage=won&&arcadeIdx+1<ARCADE_STAGES.length?ARCADE_STAGES[arcadeIdx+1]:null;
-        const champ=won&&arcadeIdx===ARCADE_STAGES.length-1;
-        const heading=champ?'Vô địch Hội Quạt Mo!':won?'Vượt ải '+stage.stage+'/4!':'Chưa qua ải '+stage.stage+'!';
-        const sub=champ?'Bạn đã đánh bại Trùm Thần Gió trên sân Hội Pháo Hoa!':won?'Đã hạ '+stage.name+' tại '+info[r.mapId].name+'.':stage.name+' vẫn đang giữ đài tại '+info[r.mapId].name+'.';
+        const nextStage=won&&storyIdx+1<STORY_CHAPTERS.length?STORY_CHAPTERS[storyIdx+1]:null;
+        const champ=won&&storyIdx===STORY_CHAPTERS.length-1;
+        const heading=champ?'Truyền Nhân Trấn Phong!':won?'Hoàn thành Chương '+ch.stage+'/6!':'Chưa vượt qua Chương '+ch.stage;
+        const quote=won?`<div class="story-quote">“${esc(ch.victory)}”</div>`:`<p>${esc(ch.name)} vẫn đang giữ Mảnh Gió tại ${esc(info[r.mapId].name)}. Hãy thử lại nhé!</p>`;
+        const rewards=won?`<div class="reward-chips"><span class="reward-chip">+${ch.rewardCoins} xu · +45 XP</span><span class="reward-chip ${missionDone?'ok':''}">${missionDone?'✓ Nhiệm vụ phụ (+'+ch.mission.bonusCoins+' xu)':'Chưa đạt: '+esc(ch.mission.text)}</span></div>`:'';
         const actions=nextStage
-          ?btn('Ải '+(nextStage.stage)+': '+nextStage.name,'arcadenext','action red',' data-stage="'+(arcadeIdx+1)+'"')+btn('Bảng ải','arcade','smallbtn')
-          :btn(champ?'Đấu lại từ đầu':'Thử lại ải '+stage.stage,'arcadenext','action red',' data-stage="'+(champ?0:arcadeIdx)+'"')+btn('Bảng ải','arcade','smallbtn');
-        modal('<h2>'+heading+'</h2><p class="score">'+r.score.join(' — ')+'</p><p>'+esc(sub)+'</p>'+st+'<div class="row">'+actions+'</div>');
+          ?btn('Chương '+(nextStage.stage)+': '+nextStage.name,'storybrief','action red',' data-stage="'+(storyIdx+1)+'"')+btn('Đấu lại','storyfight','smallbtn',' data-stage="'+storyIdx+'"')+btn('Cốt truyện','arcade','smallbtn')
+          :btn(champ?'Đấu lại từ Chương 1':'Thử lại Chương '+ch.stage,champ?'storybrief':'storyfight','action red',' data-stage="'+(champ?0:storyIdx)+'"')+btn('Cốt truyện','arcade','smallbtn');
+        modal('<h2>'+heading+'</h2><p class="score">'+r.score.join(' — ')+'</p>'+quote+rewards+st+'<div class="row">'+actions+'</div>');
         return;
       }
       modal('<h2>'+(won?'Thắng hội!':'Hẹn trận phục thù!')+'</h2><p class="score">'+r.score.join(' — ')+'</p><p>'+esc(info[r.mapId].name)+(r.teamSize===2?' · Đấu 2v2':'')+'</p>'+st+'<div class="row">'+btn('Phục thù',mode==='online'?'again':'botagain','action red')+btn(mode==='online'?'Về phòng':'Chọn sân','close','smallbtn')+'</div>');
@@ -130,20 +227,56 @@ function launchBotFromCfg(){
   });
 }
 
-function launchArcade(idx){
-  const stage=ARCADE_STAGES[idx]||ARCADE_STAGES[0];
-  mapId=stage.mapId;save('map',mapId);
+function launchStory(idx){
+  const ch=STORY_CHAPTERS[idx]||STORY_CHAPTERS[0];
+  mapId=ch.mapId;save('map',mapId);
   launch('bot',{
-    mapId:stage.mapId,
-    difficulty:stage.difficulty,
+    mapId:ch.mapId,
+    difficulty:ch.difficulty,
     teamSize:1,
     ultType:botCfg.ultType||'batieu',
-    botUlt:stage.ult,
+    botUlt:ch.ult,
     arcadeStage:idx,
-    names:['Bạn','Ải '+stage.stage+' · '+stage.name],
-    modifiers:{doubleBall:false,draftBuffs:idx>=2,ballScale:1,targetScore:3},
-    nextLabel:'Xem kết quả ải'
+    stageLabel:'Chương '+ch.stage,
+    names:['Bạn',ch.name],
+    outfits:[costume(profile.equipped),costume(ch.bossOutfit)],
+    modifiers:{doubleBall:false,draftBuffs:!!ch.draftBuffs,ballScale:1,targetScore:ch.targetScore||3},
+    nextLabel:'Xem kết quả chương'
   });
+}
+
+function openChapterBrief(idx){
+  const ch=STORY_CHAPTERS[idx]||STORY_CHAPTERS[0];
+  const prog=getStoryProgress()[ch.id]||{};
+  const bossLoadout=costume(ch.bossOutfit);
+  modal(`<h2>${esc(ch.title)}</h2>
+    <div class="story-brief">
+      <canvas class="boss-stage" id="bossCanvas" width="220" height="220"></canvas>
+      <div>
+        <strong style="font-size:17px;display:block">${esc(ch.name)}</strong>
+        <small style="display:block;margin-bottom:6px">${esc(info[ch.mapId].name)} · Chạm ${ch.targetScore||3} bàn${ch.draftBuffs?' · Có Đột Biến':''}</small>
+        <div class="story-quote" style="margin:6px 0 0">${esc(ch.intro)}</div>
+      </div>
+    </div>
+    <div class="mission-card">
+      <strong>Nhiệm vụ phụ ${prog.missionDone?'(Đã hoàn thành ✓)':'(+'+ch.mission.bonusCoins+' xu)'}</strong>
+      <span>${esc(ch.mission.text)}</span><br>
+      <small>Thưởng qua chương: <b>+${ch.rewardCoins} xu</b> & <b>+45 XP</b></small>
+    </div>
+    <div class="row">${btn(icon('play')+' Vào trận ngay!','storyfight','action red',' data-stage="'+idx+'"')}${btn('Quay lại cốt truyện','arcade','smallbtn')}</div>`);
+  const cv=$('#bossCanvas');
+  if(cv){
+    const ctx=cv.getContext('2d');
+    const drawBoss=t=>{
+      if(!dlg.open||!cv.isConnected)return;
+      ctx.clearRect(0,0,220,220);
+      ctx.save();ctx.translate(110,145);ctx.scale(2.55,2.55);
+      drawPlayer(ctx,{x:0,y:0,aimX:-1,aimY:-.14,charge:.22+.18*Math.sin(t/480),holding:false,swing:0,cooldown:0},{dx:0,dy:0},t/1000,1,bossLoadout,0);
+      ctx.restore();
+      bossPreviewFrame=requestAnimationFrame(drawBoss);
+    };
+    drawBoss(performance.now());
+  }
 }
 
 function chooseBot(){
@@ -177,19 +310,35 @@ function chooseBot(){
 }
 
 function arcadeModal(){
-  const cleared=Math.min(ARCADE_STAGES.length,Math.max(0,Number(saved('arcadeCleared',0))||0));
-  const nextIdx=Math.min(cleared,ARCADE_STAGES.length-1);
-  modal(`<h2>Thử Thách Liên Hoàn</h2>
-    <p>Chinh phục 4 cao thủ liên tiếp qua 4 sân hội. Từ Ải 3 sẽ mở thẻ Đột Biến sau bàn!</p>
-    <label>Tuyệt chiêu của bạn (Phím Q)<select id="arcadeUlt">${ULTS.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>
+  const prog=getStoryProgress();
+  const cleared=storyClearedCount(prog);
+  const missionsDone=STORY_CHAPTERS.filter(c=>prog[c.id]?.missionDone).length;
+  const nextIdx=Math.min(cleared,STORY_CHAPTERS.length-1);
+  modal(`<h2>Hành Trình Trấn Phong</h2>
+    <div class="story-banner">
+      Ngọc Quạt Trấn Phong bị bão tố xé thành <b>6 mảnh gió</b> rơi khắp 6 cõi lễ hội. Vượt từng chương để nhận xu, XP và mở khóa cao thủ tiếp theo!
+      <div class="story-stats">
+        <span class="story-badge">Mảnh gió: ${cleared}/6</span>
+        <span class="story-badge">Nhiệm vụ phụ: ${missionsDone}/6 ★</span>
+      </div>
+    </div>
+    <label>Tuyệt chiêu mang theo (Phím Q)<select id="arcadeUlt">${ULTS.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>
     <div class="ult-hint" id="arcadeUltHint">${esc(ultDesc(botCfg.ultType))}</div>
-    <div class="arcade-list">${ARCADE_STAGES.map((s,i)=>{
-      const done=i<cleared, unlocked=i<=cleared, isNext=i===nextIdx;
+    <div class="arcade-list">${STORY_CHAPTERS.map((s,i)=>{
+      const p=prog[s.id]||{};
+      const done=!!p.cleared, unlocked=i<=cleared, isNext=i===nextIdx&&!done;
       const cls=done?'done':isNext?'next':'locked';
-      const pill=done?'Đã vượt':isNext?'Cửa kế':'Chưa mở';
-      return `<div class="arcade-stage ${cls}"><div><strong>Ải ${s.stage} · ${esc(s.name)}</strong><small>${esc(info[s.mapId].name)} · ${esc(s.subtitle)}</small></div><div class="row"><span class="arcade-pill">${pill}</span>${unlocked?btn('Đấu','arcadestart','smallbtn',' data-stage="'+i+'"'):''}</div></div>`;
+      const pill=done?(p.missionDone?'Hoàn mỹ ★':'Đã qua'):isNext?'Chương kế':'Chưa mở';
+      return `<div class="arcade-stage ${cls}">
+        <div>
+          <strong>${esc(s.title)} · ${esc(s.name)}</strong>
+          <small>${esc(info[s.mapId].name)} · +${s.rewardCoins} xu${s.draftBuffs?' · Đột Biến':''}</small>
+          <span class="mission-line ${p.missionDone?'cleared':''}">${p.missionDone?'✓':'◆'} ${esc(s.mission.text)} (+${s.mission.bonusCoins} xu)</span>
+        </div>
+        <div class="row"><span class="arcade-pill">${pill}</span>${unlocked?btn('Vào','storybrief','smallbtn',' data-stage="'+i+'"'):''}</div>
+      </div>`;
     }).join('')}</div>
-    <div class="row">${btn(cleared>=ARCADE_STAGES.length?'Đấu lại Trùm Thần Gió':'Tiếp tục Ải '+(nextIdx+1),'arcadestart','action red',' data-stage="'+nextIdx+'"')}${btn('Đóng','close','smallbtn')}</div>`);
+    <div class="row">${btn(cleared>=STORY_CHAPTERS.length?'Đấu lại Trùm Thần Gió':'Tiếp tục Chương '+(nextIdx+1),'storybrief','action red',' data-stage="'+nextIdx+'"')}${btn('Đóng','close','smallbtn')}</div>`);
   $('#arcadeUlt').value=botCfg.ultType||'batieu';
   $('#arcadeUlt').onchange=e=>{botCfg.ultType=e.target.value;save('botCfg',botCfg);$('#arcadeUltHint').textContent=ultDesc(e.target.value);};
 }
@@ -299,21 +448,64 @@ function roomView(r,seat){
   $('#chat').onsubmit=e=>{e.preventDefault();const val=$('#say').value.trim();if(val)room?.send({type:'chat',text:val});$('#say').value='';};
 }
 
-function closet(preview){
-  page='closet';header();const p=profile,items=p.items||[],loadout=costume(p.equipped);if(preview)loadout[preview.slot]=preview.color;
-  view.innerHTML='<div class="page-head"><h1>Tủ đồ ngày hội</h1><span>Cấp '+(p.user?.level||1)+' · '+(p.user?.xp||0)+' XP</span></div><div class="closet-layout"><section class="panel"><h2>'+esc(preview?.name||p.user?.name||'Tay quạt')+'</h2><canvas class="preview" width="420" height="270"></canvas><p class="muted">'+(preview?'Đang thử '+esc(preview.name):'Trang phục đang mặc')+'</p><small>Cấp 2 tặng quạt Kim ngân · Cấp 3 tặng áo Cánh đào · Cấp 4 tặng quạt Phong Thần.</small></section><section class="panel"><h2>Trang phục & quạt</h2><div class="grid-items">'+items.map(it=>{const equipped=p.equipped[it.slot]===it.id,owned=p.inventory.includes(it.id),locked=it.level>(p.user?.level||1);return '<article class="item"><strong><i class="swatch" style="background:'+it.color+'"></i>'+esc(it.name)+'</strong><small>'+(equipped?'Đang trang bị':owned?'Đã sở hữu':locked?'Quà cấp '+it.level:it.price+' xu')+'</small><div class="row"><button class="link" data-try="'+it.id+'">Thử</button>'+(!equipped&&!locked?'<button class="smallbtn" data-item="'+it.id+'">'+(owned?'Trang bị':'Đổi xu')+'</button>':'')+'</div></article>';}).join('')+'</div>'+(!items.length?'<p>Kết nối máy chủ để tải tủ đồ.</p>':'')+'</section></div>';
-  const c=$('.preview').getContext('2d');cancelAnimationFrame(previewFrame);function draw(t){if(page!=='closet'||!c.canvas.isConnected)return;c.clearRect(0,0,420,270);c.save();c.translate(207,185);c.scale(3.35,3.35);drawPlayer(c,{x:0,y:0,aimX:1,aimY:-.16,charge:.2+.19*Math.sin(t/500),holding:false,swing:0,cooldown:0},{dx:0,dy:0},t/1000,0,loadout,0);c.restore();previewFrame=requestAnimationFrame(draw);}draw(performance.now());
+function closet(preview=closetPreview){
+  page='closet';closetPreview=preview||null;header();
+  const p=profile,allItems=p.items||[],loadout=costume(p.equipped);
+  if(preview)loadout[preview.slot]={color:preview.color,style:preview.style,accent:preview.accent};
+  const visible=closetTab==='all'?allItems:allItems.filter(i=>i.slot===closetTab);
+  const tabsHtml=SLOT_TABS.map(([k,lbl])=>{
+    const cnt=k==='all'?allItems.length:allItems.filter(i=>i.slot===k).length;
+    return `<button class="slot-tab ${closetTab===k?'active':''}" data-tab="${k}">${lbl} (${cnt})</button>`;
+  }).join('');
+  view.innerHTML=`<div class="page-head"><h1>Tủ đồ ngày hội</h1><span>Cấp ${p.user?.level||1} · ${p.user?.xp||0} XP · ${allItems.length} mẫu</span></div>
+  <div class="closet-layout">
+    <section class="panel">
+      <h2>${esc(preview?.name||p.user?.name||'Tay quạt')}</h2>
+      <canvas class="preview" width="420" height="270"></canvas>
+      <p class="muted" style="margin-bottom:6px">${preview?'Đang thử: '+esc(preview.name)+(preview.desc?' — '+esc(preview.desc):''):'Trang phục đang mặc (tự động lưu lên mây)'}</p>
+      ${preview?'<div class="row" style="margin-bottom:10px"><button class="link" data-try="">Bỏ xem thử</button></div>':''}
+      <small>Quà thăng cấp: Cấp 2 Quạt Kim Ngân · Cấp 3 Áo Cánh Đào · Cấp 4 Quạt Phong Thần · Cấp 5 Hào Quang Long Khí. Vượt Cốt Truyện để kiếm thêm xu!</small>
+    </section>
+    <section class="panel">
+      <h2>Trang phục, quạt & hào quang</h2>
+      <div class="slot-tabs">${tabsHtml}</div>
+      <div class="grid-items">${visible.map(it=>{
+        const equipped=p.equipped?.[it.slot]===it.id,owned=p.inventory?.includes(it.id),locked=(it.level||0)>(p.user?.level||1);
+        const rar=it.rarity||'basic';
+        const sw=`linear-gradient(135deg,${it.color} 55%,${it.accent||it.color} 55%)`;
+        return `<article class="item rarity-${rar}${equipped?' is-equipped':''}">
+          <div class="item-top">
+            <strong><i class="swatch" style="background:${sw}"></i>${esc(it.name)}</strong>
+            <span class="rarity-pill ${rar}">${RARITY_LABEL[rar]||'Cơ bản'}</span>
+          </div>
+          ${it.desc?`<span class="item-desc">${esc(it.desc)}</span>`:''}
+          <small>${equipped?'Đang trang bị':owned?'Đã sở hữu':locked?'Quà cấp '+it.level:it.price+' xu'}</small>
+          <div class="row"><button class="link" data-try="${it.id}">Thử</button>${!equipped&&!locked?`<button class="smallbtn" data-item="${it.id}">${owned?'Trang bị':'Đổi xu'}</button>`:''}</div>
+        </article>`;
+      }).join('')}</div>
+      ${!allItems.length?'<p>Kết nối máy chủ để tải tủ đồ.</p>':''}
+    </section>
+  </div>`;
+  const c=$('.preview').getContext('2d');cancelAnimationFrame(previewFrame);
+  function draw(t){
+    if(page!=='closet'||!c.canvas.isConnected)return;
+    c.clearRect(0,0,420,270);c.save();c.translate(208,180);c.scale(3.05,3.05);
+    drawPlayer(c,{x:0,y:0,aimX:1,aimY:-.16,charge:.2+.19*Math.sin(t/500),holding:false,swing:0,cooldown:0},{dx:0,dy:0},t/1000,0,loadout,0);
+    c.restore();previewFrame=requestAnimationFrame(draw);
+  }
+  draw(performance.now());
 }
 async function historyPage(){page='history';header();view.innerHTML='<div class="page-head"><h1>Sổ đấu</h1></div><div class="panel history" id="rows">Đang mở sổ…</div>';
   let online=[],err='';try{if(profile.user)online=(await api('history')).matches;}catch{err='Lịch sử online chưa đồng bộ.';}
-  if(page!=='history')return;const ids=new Set(online.map(m=>m.id));const rows=[...online.map(m=>({...m,label:m.opponent,kind:m.mode==='bot'?'Đấu máy':'Đấu bạn',score:[m.scored,m.against]})),...saved('botHistory',[]).filter(m=>!ids.has(m.localId)&&(!m.owner||m.owner===profile.user?.id)).map(m=>({...m,label:m.teamSize===2?'Đội Máy 2v2':'Máy',kind:'Đấu máy',won:m.winner===0}))].sort((a,b)=>b.playedAt.localeCompare(a.playedAt));
+  if(page!=='history')return;const ids=new Set(online.map(m=>m.id));const rows=[...online.map(m=>({...m,label:m.opponent,kind:m.mode==='bot'?'Đấu máy':'Đấu bạn',score:[m.scored,m.against]})),...saved('botHistory',[]).filter(m=>!ids.has(m.localId)&&(!m.owner||m.owner===profile.user?.id)).map(m=>({...m,label:m.storyStage?'Chương '+m.storyStage:m.teamSize===2?'Đội Máy 2v2':'Máy',kind:m.storyStage?'Cốt truyện':'Đấu máy',won:m.winner===0}))].sort((a,b)=>b.playedAt.localeCompare(a.playedAt));
   $('#rows').innerHTML=(err?'<p>'+err+'</p>':'')+(rows.length?rows.map(m=>'<div class="entry"><div><b>'+(m.won?'Thắng':'Thua')+' · '+esc(m.label)+'</b><br><small>'+esc(info[m.mapId]?.name)+' · '+m.kind+' · '+new Date(m.playedAt).toLocaleDateString('vi-VN')+(m.reason==='forfeit'?' · Rời trận':'')+'</small></div><div class="score">'+m.score.join(' – ')+'</div></div>').join(''):'<p>Chưa có trận hoàn tất. Chọn sân rồi thử ván đầu tiên.</p>'+btn('Chọn sân','home','smallbtn'));
 }
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||playing)return;
-  try{if(b.dataset.page){if(room&&page==='room'){toast('Hãy rời phòng trước khi chuyển mục.');return;}({home,closet,history:historyPage}[b.dataset.page])();return;}
+  try{if(b.dataset.page){if(room&&page==='room'){toast('Hãy rời phòng trước khi chuyển mục.');return;}({home,closet:()=>closet(null),history:historyPage}[b.dataset.page])();return;}
     if(b.dataset.map){mapId=b.dataset.map;save('map',mapId);home();$('.map[data-map="'+mapId+'"]').focus({preventScroll:true});return;}
-    if(b.dataset.try){closet(profile.items.find(i=>i.id===b.dataset.try));return;}
-    if(b.dataset.item){b.disabled=true;const old=profile;if(!profile.user)setProfile(await api('guest',{name:saved('name','Tay quạt')}));const id=b.dataset.item;setProfile(await api('shop/'+(profile.inventory.includes(id)?'equip':'buy'),{itemId:id}));closet();toast(old.inventory.includes(id)?'Đã trang bị.':'Đã thêm vào tủ đồ.');return;}
+    if(b.dataset.tab){closetTab=b.dataset.tab;closet(closetPreview);return;}
+    if('try' in b.dataset){closet(b.dataset.try?profile.items.find(i=>i.id===b.dataset.try):null);return;}
+    if(b.dataset.item){b.disabled=true;const old=profile;if(!profile.user)setProfile(await api('guest',{name:saved('name','Tay quạt')}));const id=b.dataset.item;setProfile(await api('shop/'+(profile.inventory.includes(id)?'equip':'buy'),{itemId:id}));closet(null);toast(old.inventory.includes(id)?'Đã trang bị.':'Đã thêm vào tủ đồ.');return;}
     switch(b.dataset.act){
       case 'home':home();break; case 'close':closeModal();break;
       case 'account':if(room){toast('Rời phòng để quản lý tài khoản.');break;}account();break;
@@ -333,10 +525,15 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
         launchBotFromCfg();break;
       case 'botagain':launchBotFromCfg();break;
       case 'arcade':arcadeModal();break;
+      case 'storybrief':{
+        const idx=Math.max(0,Math.min(STORY_CHAPTERS.length-1,Number(b.dataset.stage)||0));
+        openChapterBrief(idx);break;
+      }
+      case 'storyfight':
       case 'arcadestart':
       case 'arcadenext':{
-        const idx=Math.max(0,Math.min(ARCADE_STAGES.length-1,Number(b.dataset.stage)||0));
-        launchArcade(idx);break;
+        const idx=Math.max(0,Math.min(STORY_CHAPTERS.length-1,Number(b.dataset.stage)||0));
+        launchStory(idx);break;
       }
       case 'tutorial':launch('tutorial');break; case 'friends':friends();break;
       case 'depart':depart();break; case 'ready':room?.send({type:'ready',ready:!room.room.players[room.seat]?.ready});break;
@@ -349,7 +546,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 home();
 const invited=new URLSearchParams(location.search).get('room');
 async function enter(){
-  try{setProfile(await api('me'));syncPractice();if(page==='closet')closet();}catch{}
+  try{setProfile(await api('me'));syncPractice();if(page==='closet')closet(closetPreview);}catch{}
   if(portable||!invited||!/^[0-9a-f]{6}$/i.test(invited))return;
   if(profileLive&&profile.user&&sessionStorage.getItem('qm.room')===invited){
     try{await api('rooms/'+invited+'/join',{});connectRoom(invited);return;}catch{sessionStorage.removeItem('qm.room');}

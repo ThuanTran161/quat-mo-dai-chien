@@ -4,24 +4,44 @@ import { promisify } from 'node:util';
 import { dirname } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { Pool } from 'pg';
+import { STORY_CHAPTERS } from '../shared/engine.mjs';
 
 const derive = promisify(scrypt);
 const hash = value => createHash('sha256').update(value).digest('hex');
 export const fail = (message, status=400) => { throw Object.assign(new Error(message), {status}); };
 export const items = [
-  {id:'lac',name:'Áo hội son',slot:'coat',color:'#bf5538',price:0},
-  {id:'tre',name:'Quạt tre',slot:'fan',color:'#eab26c',price:0},
-  {id:'ngoc',name:'Áo ngọc bích',slot:'coat',color:'#2d998d',price:40},
-  {id:'sen',name:'Quạt cánh sen',slot:'fan',color:'#dc798c',price:45},
-  {id:'may',name:'Áo mây tím',slot:'coat',color:'#79629c',price:75},
-  {id:'bang',name:'Quạt băng lam',slot:'fan',color:'#75c1d1',price:80},
-  {id:'mu-hoi',name:'Mũ hội gấm đỏ',slot:'hat',color:'#c84e37',price:45},
-  {id:'mu-dem',name:'Mũ đêm tuyết',slot:'hat',color:'#648dad',price:60},
-  {id:'ao-phao-hoa',name:'Áo pháo hoa đêm',slot:'coat',color:'#b83858',price:95},
-  {id:'mu-lan-vang',name:'Mũ lân hoàng kim',slot:'hat',color:'#ebb134',price:110},
-  {id:'kim',name:'Quạt kim ngân',slot:'fan',color:'#e1ae3a',price:0,level:2},
-  {id:'dao',name:'Áo cánh đào',slot:'coat',color:'#c85f85',price:0,level:3},
-  {id:'phong-than',name:'Quạt Phong Thần',slot:'fan',color:'#4fd6c2',price:0,level:4},
+  // Trang phục (coat)
+  {id:'lac',name:'Áo hội son',slot:'coat',style:'hoi',color:'#bf5538',accent:'#f7d07a',rarity:'basic',desc:'Áo gấm son truyền thống viền chỉ vàng',price:0},
+  {id:'ngoc',name:'Áo ngọc bích',slot:'coat',style:'ngoc',color:'#238f84',accent:'#b7f2e4',rarity:'fine',desc:'Áo lụa ngọc bích cài khuy ngọc trai',price:40},
+  {id:'may',name:'Áo mây tím',slot:'coat',style:'may',color:'#6f569c',accent:'#e4d2ff',rarity:'fine',desc:'Áo choàng mây huyền ảo viền trăng bạc',price:75},
+  {id:'ao-phao-hoa',name:'Áo pháo hoa đêm',slot:'coat',style:'phaohoa',color:'#b32f53',accent:'#ffd56b',rarity:'epic',desc:'Áo gấm thêu tia pháo hoa lấp lánh',price:95},
+  {id:'kiem-khach',name:'Áo choàng Lãng Khách',slot:'coat',style:'kiem',color:'#2d4059',accent:'#d9534f',rarity:'epic',desc:'Áo choàng hiệp khách tung bay cùng lá tre',price:120},
+  {id:'giap-rong',name:'Chiến giáp Kim Long',slot:'coat',style:'rong',color:'#c98c24',accent:'#c9332b',rarity:'legend',desc:'Giáp vảy rồng vàng óng và áo choàng đỏ',price:145},
+  {id:'ho-ly',name:'Y phục Cửu Vĩ',slot:'coat',style:'holy',color:'#f5efe6',accent:'#d44337',rarity:'legend',desc:'Lễ phục linh hồ trắng đỏ kèm 3 đuôi cáo',price:165},
+  {id:'dao',name:'Áo cánh đào',slot:'coat',style:'dao',color:'#d65e88',accent:'#ffdce8',rarity:'epic',desc:'Áo dài sắc đào thướt tha dải lụa xuân',price:0,level:3},
+  // Quạt (fan)
+  {id:'tre',name:'Quạt mo tre',slot:'fan',style:'tre',color:'#eab26c',accent:'#8c5a32',rarity:'basic',desc:'Quạt mo tre mộc mạc đầy uy lực',price:0},
+  {id:'sen',name:'Quạt cánh sen',slot:'fan',style:'sen',color:'#e87a96',accent:'#fff0f5',rarity:'fine',desc:'Tạo hình đóa sen nở nhiều cánh mềm mại',price:45},
+  {id:'bang',name:'Quạt băng lam',slot:'fan',style:'bang',color:'#66c9e0',accent:'#e4fbff',rarity:'fine',desc:'Tinh thể băng nhọn lấp lánh như tuyết',price:80},
+  {id:'ba-tieu',name:'Quạt Ba Tiêu Lửa',slot:'fan',style:'batieu',color:'#d94826',accent:'#ffe270',rarity:'epic',desc:'Lá ba tiêu bùng cháy rực rỡ cuồng phong',price:135},
+  {id:'nguyet-luong',name:'Trăng Khuyết Đao Quạt',slot:'fan',style:'nguyet',color:'#4d5a9e',accent:'#e6f0ff',rarity:'epic',desc:'Quạt hình lưỡi trăng khuyết ánh sao đêm',price:155},
+  {id:'trong-dong',name:'Quạt Trống Đồng',slot:'fan',style:'trongdong',color:'#b88635',accent:'#4dc2b0',rarity:'legend',desc:'Mặt trời 12 tia trống đồng Đông Sơn',price:185},
+  {id:'kim',name:'Quạt kim ngân',slot:'fan',style:'kim',color:'#eab63e',accent:'#c8372d',rarity:'epic',desc:'Quạt nan vàng sơn son đính tua lụa đỏ',price:0,level:2},
+  {id:'phong-than',name:'Quạt Phong Thần',slot:'fan',style:'phongthan',color:'#3cd1b8',accent:'#ffe47a',rarity:'legend',desc:'Lông vũ phượng hoàng ngọc gọi gió trời',price:0,level:4},
+  // Mũ & Đầu (hat)
+  {id:'mu-hoi',name:'Khăn đóng gấm đỏ',slot:'hat',style:'khandong',color:'#c8432e',accent:'#f7d06b',rarity:'fine',desc:'Khăn đóng lễ hội cuộn gấm đính ngọc',price:45},
+  {id:'non-la',name:'Nón Lá Bài Thơ',slot:'hat',style:'nonla',color:'#ebd39b',accent:'#d44137',rarity:'fine',desc:'Nón lá truyền thống bay phấp phới quai đỏ',price:55},
+  {id:'mu-dem',name:'Mũ bông đêm tuyết',slot:'hat',style:'tuyet',color:'#5882a6',accent:'#f4fbff',rarity:'fine',desc:'Mũ lông ấm áp phủ tuyết và quả bông',price:60},
+  {id:'mu-trung-thu',name:'Mũ Ông Địa Hội',slot:'hat',style:'ongdia',color:'#e89c3a',accent:'#c9382b',rarity:'fine',desc:'Bờm lụa đỏ chỏm tóc và chuông hội vàng',price:75},
+  {id:'tai-cao',name:'Tai Cáo Linh Hồ',slot:'hat',style:'taicao',color:'#fff4ec',accent:'#d94436',rarity:'epic',desc:'Đôi tai cáo trắng vểnh kèm chuông linh',price:95},
+  {id:'mu-lan-vang',name:'Mũ Lân Hoàng Kim',slot:'hat',style:'lan',color:'#f0b634',accent:'#c9362b',rarity:'epic',desc:'Đầu lân vàng rực có sừng cong & cầu nhún',price:110},
+  {id:'mu-kiem-si',name:'Nón Tre Lãng Khách',slot:'hat',style:'nontre',color:'#4a443c',accent:'#d43c32',rarity:'epic',desc:'Nón tre rộng vành bí ẩn kèm dải lụa đỏ',price:115},
+  {id:'sung-rong',name:'Mão Long Vương',slot:'hat',style:'sungrong',color:'#f0b83c',accent:'#4de6cf',rarity:'legend',desc:'Sừng rồng uy nghiêm đỡ ngọc lửa lơ lửng',price:140},
+  // Hào quang (aura)
+  {id:'hao-quang-hoa',name:'Vòng Hoa Đào',slot:'aura',style:'hoa',color:'#ff8fb1',accent:'#ffe6ee',rarity:'fine',desc:'Cánh hoa đào xoay nhẹ dưới chân',price:85},
+  {id:'hao-quang-tuyet',name:'Tinh Thể Băng',slot:'aura',style:'tuyet',color:'#7ce6ff',accent:'#ffffff',rarity:'epic',desc:'Pha lê băng xoay quanh cùng sương lạnh',price:110},
+  {id:'hao-quang-lua',name:'Vòng Lửa Phượng',slot:'aura',style:'lua',color:'#ff7a33',accent:'#ffe87a',rarity:'epic',desc:'Tia lửa phượng hoàng cuộn xoáy rực cháy',price:135},
+  {id:'hao-quang-rong',name:'Long Khí Kim Hoàng',slot:'aura',style:'rong',color:'#ffd55a',accent:'#52f0d8',rarity:'legend',desc:'Vòng mây rồng hoàng kim tỏa sáng',price:0,level:5},
 ];
 
 const starterItems = items.filter(i => !i.price && !i.level);
@@ -29,7 +49,7 @@ const formatUser = u => u ? { ...u, guest: !u.username, level: 1 + Math.floor(u.
 
 function validateBotPayload(id, b) {
   if (b.owner !== id) fail('Phiên người chơi đã thay đổi.', 409);
-  if (!/^[a-f0-9-]{36}$/i.test(b.localId) || !['noel', 'dinh', 'denlong', 'phaohoa'].includes(b.mapId)
+  if (!/^[a-f0-9-]{36}$/i.test(b.localId) || !['noel', 'dinh', 'denlong', 'phaohoa', 'tramsen', 'dinhmay'].includes(b.mapId)
     || !Array.isArray(b.score) || b.score.length !== 2
     || !b.score.every(x => Number.isInteger(x) && x >= 0 && x <= 5)
     || ![0, 1].includes(b.winner) || b.score[b.winner] <= b.score[1 - b.winner]) {
@@ -38,6 +58,12 @@ function validateBotPayload(id, b) {
   const when = Date.parse(b.playedAt);
   if (!Number.isFinite(when) || when > Date.now() + 300000) fail('Ngày đấu chưa hợp lệ.');
   return new Date(when).toISOString();
+}
+function storyReward(b) {
+  const st = STORY_CHAPTERS.find(c => c.stage === b.storyStage && c.mapId === b.mapId);
+  if (!st || b.winner !== 0) return { coins: 0, xp: 0 };
+  const coins = st.rewardCoins + (b.missionDone === true ? (st.mission?.bonusCoins || 0) : 0);
+  return { coins, xp: 45 };
 }
 
 export function openStore(file) {
@@ -108,7 +134,15 @@ export function openStore(file) {
   }
   function botResult(id,b){
     const iso=validateBotPayload(id,b);
-    run('INSERT OR IGNORE INTO bot_history VALUES(?,?,?,?,?,?,?)',id,b.localId,b.mapId,b.score[0],b.score[1],+(b.winner===0),iso);
+    const res=run('INSERT OR IGNORE INTO bot_history VALUES(?,?,?,?,?,?,?)',id,b.localId,b.mapId,b.score[0],b.score[1],+(b.winner===0),iso);
+    if(res.changes){
+      const rw=storyReward(b);
+      if(rw.coins||rw.xp){
+        run('UPDATE users SET coins=coins+?,xp=xp+? WHERE id=?',rw.coins,rw.xp,id);
+        const cur=user(id);
+        for(const it of items.filter(it=>it.level&&cur&&it.level<=cur.level))run('INSERT OR IGNORE INTO inventory VALUES(?,?)',id,it.id);
+      }
+    }
   }
   function history(id){return all(`SELECT m.id,m.map as mapId,m.finished as playedAt,m.reason,r.opponent,r.scored,r.against,r.won,r.coins,r.xp,'online' as mode FROM results r JOIN matches m ON m.id=r.match_id WHERE r.user_id=?
     UNION ALL SELECT local_id,map,played_at,'practice','Máy',scored,against,won,0,0,'bot' FROM bot_history WHERE user_id=? ORDER BY playedAt DESC LIMIT 60`,id,id);}
@@ -328,10 +362,20 @@ export async function openPostgresStore(connectionString, opts = {}) {
 
   async function botResult(id, b) {
     const iso = validateBotPayload(id, b);
-    await pool.query(
+    const ins = await pool.query(
       'INSERT INTO bot_history(user_id,local_id,map,scored,against,won,played_at) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT DO NOTHING',
       [id, b.localId, b.mapId, b.score[0], b.score[1], +(b.winner === 0), iso]
     );
+    if (ins.rowCount) {
+      const rw = storyReward(b);
+      if (rw.coins || rw.xp) {
+        await pool.query('UPDATE users SET coins=coins+$1,xp=xp+$2 WHERE id=$3', [rw.coins, rw.xp, id]);
+        const cur = await getUser(pool, id);
+        for (const it of items.filter(it => it.level && cur && it.level <= cur.level)) {
+          await pool.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [id, it.id]);
+        }
+      }
+    }
   }
 
   async function history(id) {

@@ -13,6 +13,8 @@ export const MAPS = Object.freeze([
   { id: 'dinh', name: 'Sân đình đêm hội', theme: 'festival', description: 'Chạm mặt trống hai bên biên ngang để bật lực cực mạnh.' },
   { id: 'denlong', name: 'Phố đèn lồng', theme: 'lantern', description: 'Luồng gió dọc giữa sân uốn cong đường đèn. Đọc chiều cờ gió trước khi hất.' },
   { id: 'phaohoa', name: 'Hội Pháo Hoa', theme: 'firework', description: 'Xuyên vòng lửa giữa sân kích hoạt Đèn Pháo, bật trụ đèn đá mở góc hiểm.' },
+  { id: 'tramsen', name: 'Đầm Sen Trăng Vàng', theme: 'lotus', description: 'Hai lá sen đàn hồi trên mặt hồ bật nảy đèn tăng tốc đầy bất ngờ.' },
+  { id: 'dinhmay', name: 'Đỉnh Mây Thần Gió', theme: 'cloud', description: 'Hai mắt lốc xoáy giữa đỉnh mây bẻ cong đường đèn theo quỹ đạo xoắn.' },
 ]);
 
 export const ULTS = Object.freeze([
@@ -29,11 +31,68 @@ export const BUFF_CARDS = Object.freeze([
 ]);
 
 export const ARCADE_STAGES = Object.freeze([
-  { stage: 1, name: 'Lân Con', mapId: 'noel', difficulty: 'easy', ult: 'batieu', subtitle: 'Khởi động trên sân tuyết rơi' },
-  { stage: 2, name: 'Lân Hội', mapId: 'dinh', difficulty: 'normal', ult: 'locxoay', subtitle: 'Đấu trống bật lực sân đình' },
-  { stage: 3, name: 'Ông Địa', mapId: 'denlong', difficulty: 'hard', ult: 'phanthan', subtitle: 'Bậc thầy luồng gió & bỏ nhỏ' },
-  { stage: 4, name: 'Thần Gió', mapId: 'phaohoa', difficulty: 'boss', ult: 'batieu', subtitle: 'Trùm cuối Hội Pháo Hoa' },
+  {
+    stage: 1, id: 'ch1', title: 'Chương 1 · Trống Hội Khai Xuân', name: 'Lân Con Tinh Nghịch',
+    mapId: 'dinh', difficulty: 'easy', ult: 'batieu', targetScore: 3, draftBuffs: false,
+    subtitle: 'Đòi lại mảnh gió đầu tiên bên trống đình làng',
+    bossOutfit: { coat: 'lac', fan: 'tre', hat: 'mu-hoi' },
+    intro: 'Đêm rằm khai hội, Ngọc Quạt Trấn Phong bị bão tố xé thành 6 mảnh. Lân Con nhặt được mảnh đầu tiên bên sân đình và cười vang: "Chú em cầm quạt mo mà dám thách đấu ta sao? Đỡ thử cú bật trống này!"',
+    victory: 'Lân Con gãi đầu bái phục, trao lại Mảnh Gió Lửa đầu tiên: "Quạt tay cứng đấy! Nhưng phía Bắc tuyết rơi đang có kiếm khách đợi ngươi!"',
+    mission: { id: 'power1', text: 'Tung ít nhất 1 cú Quạt Mạnh', bonusCoins: 20 },
+    rewardCoins: 25,
+  },
+  {
+    stage: 2, id: 'ch2', title: 'Chương 2 · Đêm Tuyết Phương Bắc', name: 'Lãng Khách Tuyết Sơn',
+    mapId: 'noel', difficulty: 'normal', ult: 'locxoay', targetScore: 3, draftBuffs: false,
+    subtitle: 'Thử thách bộ pháp trên mặt băng tuyết phủ dày',
+    bossOutfit: { coat: 'kiem-khach', fan: 'bang', hat: 'mu-kiem-si', aura: 'hao-quang-tuyet' },
+    intro: 'Tuyết rơi trắng xóa khắp sân đá cổ. Vị lãng khách đội nón tre xoay chiếc quạt băng lam, lạnh lùng nói: "Mảnh Gió Băng chỉ thuộc về kẻ đứng vững giữa giá rét."',
+    victory: 'Lãng khách cúi nón kính nể, mảnh gió thứ hai nhập vào quạt mo của bạn. Xa xa, ánh trăng vàng đang chiếu rọi xuống Đầm Sen.',
+    mission: { id: 'catch2', text: 'Đón Gọn thành công 2 lần', bonusCoins: 25 },
+    rewardCoins: 30,
+  },
+  {
+    stage: 3, id: 'ch3', title: 'Chương 3 · Bến Hoa Ánh Trăng', name: 'Hồ Ly Cửu Vĩ',
+    mapId: 'tramsen', difficulty: 'normal', ult: 'phanthan', targetScore: 3, draftBuffs: false,
+    subtitle: 'Coi chừng lá sen bật nảy và những cú bỏ nhỏ ma mị',
+    bossOutfit: { coat: 'ho-ly', fan: 'sen', hat: 'tai-cao', aura: 'hao-quang-hoa' },
+    intro: 'Trên mặt đầm sen lấp lánh ánh trăng, Hồ Ly vẫy chiếc quạt cánh sen, ba chiếc đuôi trắng phe phẩy: "Đừng để bóng đèn trên lá sen làm hoa mắt nhé khách qua đường..."',
+    victory: 'Hồ Ly bật cười duyên dáng, hóa cánh hoa đào tan vào sương đêm, để lại Mảnh Gió Trăng và lời hẹn ở Phố Đèn Lồng.',
+    mission: { id: 'rally5', text: 'Đạt chuỗi chạm (rally) từ 5 trở lên', bonusCoins: 30 },
+    rewardCoins: 35,
+  },
+  {
+    stage: 4, id: 'ch4', title: 'Chương 4 · Phố Đêm Ngược Gió', name: 'Ông Địa Gió Lốc',
+    mapId: 'denlong', difficulty: 'hard', ult: 'locxoay', targetScore: 3, draftBuffs: false,
+    subtitle: 'Đọc vị luồng gió dọc bẻ cong đường bay của đèn lồng',
+    bossOutfit: { coat: 'ngoc', fan: 'kim', hat: 'mu-trung-thu' },
+    intro: 'Phố cổ treo kín đèn lồng đỏ rực. Ông Địa phe phẩy quạt kim ngân cười sảng khoái: "Hô hô! Muốn lấy Mảnh Gió Phố thì phải biết nương theo chiều gió mà đánh!"',
+    victory: 'Ông Địa vỗ bụng khen nức nở: "Giỏi lắm! Đi thẳng ra bờ hồ pháo hoa, Long Tướng đang giữ cửa lên Đỉnh Mây đấy!"',
+    mission: { id: 'ult1', text: 'Tung Tuyệt Chiêu ít nhất 1 lần', bonusCoins: 35 },
+    rewardCoins: 45,
+  },
+  {
+    stage: 5, id: 'ch5', title: 'Chương 5 · Đêm Hội Pháo Trời', name: 'Long Tướng Kim Giáp',
+    mapId: 'phaohoa', difficulty: 'hard', ult: 'batieu', targetScore: 3, draftBuffs: true,
+    subtitle: 'Vòng lửa bùng nổ, trụ đá đổi góc và thẻ Đột Biến',
+    bossOutfit: { coat: 'giap-rong', fan: 'ba-tieu', hat: 'sung-rong', aura: 'hao-quang-lua' },
+    intro: 'Pháo hoa rợp trời đêm. Vị tướng khoác chiến giáp vàng cầm Quạt Ba Tiêu rực lửa chắn trước cầu mây: "Vượt qua lửa pháo và trụ đá của ta, ngươi mới xứng đối mặt Thần Gió!"',
+    victory: 'Long Tướng thu giáo chắp tay: "Hảo công phu! Năm mảnh gió đã quy tụ — bậc thang lên Đỉnh Mây Thần Gió đã mở!"',
+    mission: { id: 'concede1', text: 'Thắng và không để thủng quá 1 bàn', bonusCoins: 45 },
+    rewardCoins: 55,
+  },
+  {
+    stage: 6, id: 'ch6', title: 'Chương 6 · Quyết Chiến Đỉnh Mây', name: 'Thần Gió Cổ Đại',
+    mapId: 'dinhmay', difficulty: 'boss', ult: 'locxoay', targetScore: 5, draftBuffs: true,
+    subtitle: 'Trận chiến cuối cùng giữa hai mắt lốc xoáy tầng mây',
+    bossOutfit: { coat: 'may', fan: 'phong-than', hat: 'mu-lan-vang', aura: 'hao-quang-rong' },
+    intro: 'Giữa biển mây hoàng hôn và hai vòng lốc xoáy gầm rú, Thần Gió mở rộng quạt Phong Thần: "Ngươi đã vượt qua năm cõi. Hãy cho ta thấy chiếc quạt mo phàm trần có thể khuất phục thiên phong hay không!"',
+    victory: 'Ngọc Quạt Trấn Phong hợp nhất tỏa hào quang khắp bầu trời! Bão tố lặng im, hội đèn rằm bừng sáng — bạn chính thức trở thành Truyền Nhân Trấn Phong!',
+    mission: { id: 'power3', text: 'Tung ít nhất 3 cú Quạt Mạnh', bonusCoins: 60 },
+    rewardCoins: 100,
+  },
 ]);
+export const STORY_CHAPTERS = ARCADE_STAGES;
 
 export const DRUM_LEFT = 330;
 export const DRUM_RIGHT = 670;
@@ -45,6 +104,14 @@ export const RING_HALF = 46;
 export const PILLARS = Object.freeze([
   { x: W / 2, y: 92, r: 15 },
   { x: W / 2, y: H - 92, r: 15 },
+]);
+export const LOTUS_PADS = Object.freeze([
+  { x: 345, y: 132, r: 22 },
+  { x: 655, y: 428, r: 22 },
+]);
+export const CYCLONES = Object.freeze([
+  { x: W / 2, y: 150, r: 80, dir: 1 },
+  { x: W / 2, y: H - 150, r: 80, dir: -1 },
 ]);
 
 const MOVE_SPEED = 330;
@@ -549,6 +616,50 @@ function advanceSingleBall(state, b, dt) {
           b.spin = (b.spin || 0) * -0.5;
           emit(state, 'pillar', b.lastTouchTeam, pil.x, pil.y);
         }
+      }
+    }
+  }
+
+  // Map 5 (Đầm Sen Trăng Vàng): Elastic bouncing lotus pads
+  if (state.mapId === 'tramsen') {
+    for (const pad of LOTUS_PADS) {
+      const dx = b.x - pad.x, dy = b.y - pad.y;
+      const dist = Math.hypot(dx, dy);
+      const minD = pad.r + r;
+      if (dist > 0.001 && dist < minD) {
+        const nx = dx / dist, ny = dy / dist;
+        b.x = pad.x + nx * minD;
+        b.y = pad.y + ny * minD;
+        const dot = b.vx * nx + b.vy * ny;
+        if (dot < 0) {
+          b.vx = (b.vx - 2 * dot * nx) * 1.15;
+          b.vy = (b.vy - 2 * dot * ny) * 1.15;
+          const ns = Math.hypot(b.vx, b.vy);
+          if (ns > MAX_SHOT) { b.vx *= MAX_SHOT / ns; b.vy *= MAX_SHOT / ns; }
+          else if (ns < 340) { b.vx *= 340 / Math.max(1, ns); b.vy *= 340 / Math.max(1, ns); }
+          b.spin = clamp((b.spin || 0) + (ny > 0 ? 0.35 : -0.35), -1.8, 1.8);
+          if (state.stats) state.stats.maxSpeed = Math.max(state.stats.maxSpeed, Math.round(Math.hypot(b.vx, b.vy)));
+          emit(state, 'lotus', b.lastTouchTeam, pad.x, pad.y);
+        }
+      }
+    }
+  }
+
+  // Map 6 (Đỉnh Mây Thần Gió): Twin swirling sky-cyclone vortices
+  if (state.mapId === 'dinhmay' && Math.hypot(b.vx, b.vy) > 40) {
+    for (const cyc of CYCLONES) {
+      const dx = b.x - cyc.x, dy = b.y - cyc.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 6 && dist < cyc.r) {
+        const nx = dx / dist, ny = dy / dist;
+        const strength = (1 - dist / cyc.r);
+        const tx = -ny * cyc.dir, ty = nx * cyc.dir;
+        b.vx += tx * 620 * strength * dt;
+        b.vy += ty * 620 * strength * dt;
+        const ns = Math.hypot(b.vx, b.vy);
+        if (ns > MAX_SHOT) { b.vx *= MAX_SHOT / ns; b.vy *= MAX_SHOT / ns; }
+        b.spin = clamp((b.spin || 0) + cyc.dir * 3.8 * strength * dt, -2.0, 2.0);
+        if (state.tick % 12 === 0) emit(state, 'cyclone', b.lastTouchTeam, cyc.x, cyc.y);
       }
     }
   }

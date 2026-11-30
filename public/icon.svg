@@ -1,1 +1,65 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#c8422c"/><g stroke="#292c29" stroke-width="2.8" stroke-linejoin="round"><path d="M8 25 15 17 24 15 32 10 40 15 50 17 57 25 34 51 29 51Z" fill="#ffe8a9"/><path d="m15 18 16 32-7-34 8 34V12l2 37 6-33-6 34 16-32" fill="none"/><path d="m29 49 5-1 3 9-6 1z" fill="#f3bc4f"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c93b29"/>
+      <stop offset="1" stop-color="#96221b"/>
+    </linearGradient>
+    <linearGradient id="fan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff4cc"/>
+      <stop offset="0.72" stop-color="#f7d586"/>
+      <stop offset="1" stop-color="#e3a94b"/>
+    </linearGradient>
+  </defs>
+  <!-- Lacquer seal base -->
+  <rect width="128" height="128" rx="26" fill="url(#bg)"/>
+  <!-- Traditional gold double inner border with corner steps -->
+  <path d="M16 10h96l6 6v96l-6 6H16l-6-6V16z" fill="none" stroke="#f3cc73" stroke-width="2.6" opacity=".88"/>
+  <path d="M21 15h86l6 6v86l-6 6H21l-6-6V21z" fill="none" stroke="#f3cc73" stroke-width="1.1" opacity=".48"/>
+  <!-- Corner auspicious dots -->
+  <circle cx="19" cy="19" r="2.1" fill="#f7da8c"/>
+  <circle cx="109" cy="19" r="2.1" fill="#f7da8c"/>
+  <circle cx="19" cy="109" r="2.1" fill="#f7da8c"/>
+  <circle cx="109" cy="109" r="2.1" fill="#f7da8c"/>
+  <!-- Subtle dark shadow medallion behind fan -->
+  <circle cx="64" cy="64" r="42" fill="#5e1412" opacity=".34"/>
+  <!-- Dynamic folk wind swoosh -->
+  <path d="M22 86c16 11 40 13 62 3 13-6 21-15 23-24" fill="none" stroke="#f7da8c" stroke-width="3.4" stroke-linecap="round" opacity=".82"/>
+  <path d="M28 95c14 7 32 8 49 1" fill="none" stroke="#ffeec0" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+  <!-- Main artisanal Quat Mo fan tilted gracefully -->
+  <g transform="translate(64 66) rotate(-8)">
+    <!-- Drop shadow -->
+    <path d="M-46-14C-36-35-16-44 0-46c16 2 36 11 46 32L7 32H-7Z" transform="translate(2.5 3.5)" fill="#2a0d0d" opacity=".42"/>
+    <!-- Fan leaf silhouette -->
+    <path d="M-46-14C-38-28-27-37-14-42L0-46l14 4c13 5 24 14 32 28L7 32H-7Z" fill="url(#fan)" stroke="#231b1c" stroke-width="4.2" stroke-linejoin="round"/>
+    <!-- Decorative crimson-vermilion inner festival band along top edge -->
+    <path d="M-38-14C-31-25-21-32-11-36L0-39l11 3c10 4 20 11 27 22l-5 8c-7-10-16-16-24-19L0-28l-9 3c-8 3-17 9-24 19Z" fill="#c73928" opacity=".9"/>
+    <!-- Gold motif dots along band -->
+    <circle cx="-21" cy="-21" r="2.2" fill="#ffefc2"/>
+    <circle cx="-10" cy="-28" r="2.2" fill="#ffefc2"/>
+    <circle cx="0" cy="-31" r="2.6" fill="#ffefc2"/>
+    <circle cx="10" cy="-28" r="2.2" fill="#ffefc2"/>
+    <circle cx="21" cy="-21" r="2.2" fill="#ffefc2"/>
+    <!-- Woven bamboo ribs -->
+    <g stroke="#231b1c" stroke-width="2.4" stroke-linecap="round">
+      <line x1="-35" y1="-15" x2="-4" y2="30"/>
+      <line x1="-22" y1="-31" x2="-2" y2="30"/>
+      <line x1="-10" y1="-39" x2="-1" y2="30"/>
+      <line x1="0" y1="-44" x2="0" y2="30"/>
+      <line x1="10" y1="-39" x2="1" y2="30"/>
+      <line x1="22" y1="-31" x2="2" y2="30"/>
+      <line x1="35" y1="-15" x2="4" y2="30"/>
+    </g>
+    <!-- Bamboo handle -->
+    <path d="M-7 28h14l3 18c-5 2.5-15 2.5-20 0Z" fill="#d99738" stroke="#231b1c" stroke-width="3.8" stroke-linejoin="round"/>
+    <line x1="-6" y1="36" x2="6" y2="36" stroke="#231b1c" stroke-width="2.4"/>
+    <!-- Pivot rivet -->
+    <circle cx="0" cy="29" r="3.4" fill="#fff2c2" stroke="#231b1c" stroke-width="2"/>
+    <!-- Jade knot & crimson tassel -->
+    <path d="M7 42c8 2 14 7 16 15" fill="none" stroke="#231b1c" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M7 42c8 2 14 7 16 15" fill="none" stroke="#f4c762" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="17" cy="48" r="4.2" fill="#2aa38f" stroke="#231b1c" stroke-width="2.2"/>
+    <path d="M19 52l6 8-6 1-4-7Z" fill="#e64733" stroke="#231b1c" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <!-- Crisp golden star-lantern spark -->
+  <path d="M101 25l2.8 6.4 6.4 2.8-6.4 2.8-2.8 6.4-2.8-6.4-6.4-2.8 6.4-2.8Z" fill="#ffe999" stroke="#231b1c" stroke-width="2" stroke-linejoin="round"/>
+</svg>
