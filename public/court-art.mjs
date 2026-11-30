@@ -1998,10 +1998,327 @@ function drawCustomCharacter(c, st, col, acc, time, beat, pace) {
   }
 }
 
+// ============================================================================
+// 5 CHÍ TÔN (SUPREME) SKINS — Bespoke Sacred Halos, Divine Regalia & Combat FX
+// ============================================================================
+const SUPREME_FX = {
+  supreme_emperor:  { slash1: '#fff5b8', slash2: '#f5c242', slash3: '#42f5d4', ghost: '#ffd966', glow: 'rgba(255,216,92,.58)' },
+  supreme_laclong:  { slash1: '#e0fcff', slash2: '#2ac4f0', slash3: '#ffe066', ghost: '#4cd8ff', glow: 'rgba(42,196,240,.58)' },
+  supreme_auco:     { slash1: '#fff7fb', slash2: '#ff9ec4', slash3: '#ffd566', ghost: '#ffb8d6', glow: 'rgba(255,168,210,.58)' },
+  supreme_cosmos:   { slash1: '#ffffff', slash2: '#6ef2ff', slash3: '#9e66ff', ghost: '#7c8cff', glow: 'rgba(110,242,255,.58)' },
+  supreme_voidgold: { slash1: '#fff4c4', slash2: '#ffcf5c', slash3: '#2c2238', ghost: '#ffcf5c', glow: 'rgba(255,207,92,.58)' },
+};
+
+function drawSupremeBackAura(c, st, col, acc, time) {
+  const fx = SUPREME_FX[st] || SUPREME_FX.supreme_emperor;
+  const pulse = .5 + .5 * Math.sin(time * 4.2);
+  c.save();
+  // Divine golden-elemental ground magic circle (triple concentric rotating rings)
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  glowDisc(c, 0, -16, 52 + pulse * 8, fx.glow, 'rgba(0,0,0,0)');
+  c.strokeStyle = fx.slash2; c.lineWidth = 2.6; c.globalAlpha = .85;
+  c.beginPath(); c.ellipse(0, 7, 34, 12, 0, time * 2.2, time * 2.2 + 5.1); c.stroke();
+  c.strokeStyle = fx.slash3; c.lineWidth = 2.0; c.globalAlpha = .72;
+  c.beginPath(); c.ellipse(0, 7, 27, 9.5, 0, -time * 3.1, -time * 3.1 + 4.4); c.stroke();
+  c.strokeStyle = fx.slash1; c.lineWidth = 1.3; c.globalAlpha = .58;
+  c.setLineDash([4, 5]);
+  c.beginPath(); c.ellipse(0, 7, 38, 13.5, 0, 0, TAU); c.stroke();
+  c.setLineDash([]);
+  c.restore();
+
+  // Signature floating Sacred Mandala behind the head & shoulders
+  c.save();
+  c.translate(-2, -24);
+  if (st === 'supreme_emperor') {
+    // Rotating Imperial Bagua Sun-Wheel Halo
+    c.rotate(time * .85);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = 'rgba(255,222,110,.88)'; c.lineWidth = 2.4;
+    c.beginPath(); c.arc(0, 0, 31, 0, TAU); c.stroke();
+    c.strokeStyle = 'rgba(66,245,212,.75)'; c.lineWidth = 1.6;
+    c.beginPath(); c.arc(0, 0, 24, 0, TAU); c.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = i * TAU / 8;
+      c.save(); c.rotate(a);
+      poly(c, [[24, -2.5], [37, 0], [24, 2.5]], i % 2 ? '#ffe98a' : '#42f5d4', null);
+      line(c, [[16, -4], [16, 4]], '#fff4b8', 1.6);
+      line(c, [[19, -3.5], [19, 3.5]], '#f5c242', 1.4);
+      c.restore();
+    }
+    c.restore();
+  } else if (st === 'supreme_laclong') {
+    // Spinning Đông Sơn Bronze Sun-Mandala + Coiling Azure Sea-Dragon!
+    c.save(); c.rotate(time * .7);
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = 'rgba(255,224,102,.85)'; c.lineWidth = 2.3;
+    c.beginPath(); c.arc(0, 0, 30, 0, TAU); c.stroke();
+    for (let i = 0; i < 12; i++) {
+      const a = i * TAU / 12;
+      poly(c, [[Math.cos(a)*20, Math.sin(a)*20], [Math.cos(a)*34, Math.sin(a)*34], [Math.cos(a+.12)*22, Math.sin(a+.12)*22]], i % 2 ? '#ffe066' : '#52e5ff', null);
+    }
+    c.restore();
+    const dPts = [];
+    for (let i = 0; i <= 8; i++) {
+      const t = i / 8;
+      const dx = -34 + t * 62;
+      const dy = -12 + Math.sin(t * 4.5 - time * 5.2) * 14;
+      dPts.push([dx, dy]);
+    }
+    line(c, dPts, '#0f5c82', 9);
+    line(c, dPts, '#3cd4ff', 5.2);
+    line(c, dPts, '#ffe680', 1.8);
+    const [hx, hy] = dPts[0];
+    poly(c, [[hx-7, hy-3], [hx+3, hy-6], [hx+6, hy+1], [hx-2, hy+5]], '#3cd4ff', INK, 1.5);
+    oval(c, hx-2, hy-1, 1.8, 1.8, '#ffe066');
+  } else if (st === 'supreme_auco') {
+    // Giant Blooming Iridescent Lotus-Mandala + Colossal Celestial Crane-Phoenix Wings!
+    const flap = Math.sin(time * 7.2) * 7;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 10; i++) {
+      const a = time * .65 + i * TAU / 10;
+      c.save(); c.rotate(a);
+      poly(c, [[16, 0], [25, -4.5], [35, 0], [25, 4.5]], i % 2 ? 'rgba(255,180,214,.72)' : 'rgba(255,222,120,.72)', null);
+      c.restore();
+    }
+    c.restore();
+    for (const sgn of [-1, 1]) {
+      c.save(); c.scale(sgn, 1);
+      poly(c, [[8, 2], [28, -22 + flap], [46, -12 + flap * .9], [36, -2 + flap * .6], [42, 8 + flap * .4], [24, 12 + flap * .2], [10, 8]], '#fff4fa', INK, 1.6);
+      poly(c, [[12, 2], [27, -15 + flap * .85], [38, -7 + flap * .75], [29, 2 + flap * .45], [14, 6]], '#ffbad6', null);
+      poly(c, [[15, 2], [24, -8 + flap * .7], [30, -2 + flap * .5], [17, 4]], '#ffe07a', null);
+      c.restore();
+    }
+  } else if (st === 'supreme_cosmos') {
+    // Intersecting Twin Tilted Cosmic Orbit Rings + Deep-Space Nebula Vortex
+    c.save(); c.globalCompositeOperation = 'lighter';
+    glowDisc(c, 0, 0, 36, 'rgba(130,88,255,.55)', 'rgba(30,20,80,0)');
+    for (const [tilt, spd, rCol] of [[.42, 1.8, '#6ef2ff'], [-.48, -2.1, '#c485ff']]) {
+      c.save(); c.rotate(tilt);
+      c.strokeStyle = rCol; c.lineWidth = 2.2; c.globalAlpha = .85;
+      c.beginPath(); c.ellipse(0, 0, 38, 12, 0, 0, TAU); c.stroke();
+      const a = time * spd;
+      star(c, Math.cos(a) * 38, Math.sin(a) * 12, 5.5, 2.2, 4, time * 5, '#ffffff', rCol);
+      c.restore();
+    }
+    c.restore();
+  } else if (st === 'supreme_voidgold') {
+    // Colossal Rotating Hắc Kim Thái Cực (Obsidian-Gold Taijitu Yin-Yang Halo)
+    c.rotate(time * 1.15);
+    c.save();
+    oval(c, 0, 0, 31, 31, '#181420', '#ffcf5c', 2.4);
+    c.fillStyle = '#fff3cf';
+    c.beginPath(); c.arc(0, 0, 29.5, -Math.PI / 2, Math.PI / 2);
+    c.arc(0, 14.75, 14.75, Math.PI / 2, -Math.PI / 2, true);
+    c.arc(0, -14.75, 14.75, Math.PI / 2, -Math.PI / 2, false);
+    c.closePath(); c.fill();
+    oval(c, 0, -14.75, 4.8, 4.8, '#181420', '#ffcf5c', 1.2);
+    oval(c, 0, 14.75, 4.8, 4.8, '#ffcf5c', '#181420', 1.2);
+    c.globalCompositeOperation = 'lighter';
+    c.strokeStyle = 'rgba(255,212,102,.85)'; c.lineWidth = 1.6;
+    c.setLineDash([7, 6]);
+    c.beginPath(); c.arc(0, 0, 36, 0, TAU); c.stroke();
+    c.setLineDash([]);
+    c.restore();
+  }
+  c.restore();
+  c.restore();
+}
+
+function drawSupremeCharacter(c, st, col, acc, time, beat, pace) {
+  const wave = Math.sin(time * 5.8) * 3.4;
+  const hover = Math.sin(time * 4.2) * 2.2;
+  drawSupremeBackAura(c, st, col, acc, time);
+
+  c.save();
+  c.translate(0, hover * .6);
+
+  const bootCol = st === 'supreme_emperor' ? '#9e2620'
+    : st === 'supreme_laclong' ? '#13577a'
+    : st === 'supreme_auco' ? '#ff99be'
+    : st === 'supreme_cosmos' ? '#2c2266' : '#181420';
+  const foot = (x, y) => {
+    oval(c, x, y, 6, 3.5, bootCol, INK, 1.4);
+    line(c, [[x - 3, y - 1], [x + 3, y - 1]], '#ffe07a', 1.4);
+  };
+  foot(-7.5, 6.5 + Math.sin(beat) * pace * 2.5);
+  foot(7.5, 6.5 - Math.sin(beat) * pace * 2.5);
+
+  // 1) SWEEPING IMPERIAL CAPE / DIVINE RIBBONS
+  if (st === 'supreme_emperor') {
+    poly(c, [[-11, -17], [-34, -12 + wave], [-40, 5 + wave], [-22, 8], [-10, 0]], '#a81e22', INK, 1.8);
+    line(c, [[-37, 2 + wave], [-20, 6]], '#ffd966', 2.8);
+    line(c, [[-13, -15], [-31, -9 + wave]], '#42f5d4', 2);
+  } else if (st === 'supreme_laclong') {
+    poly(c, [[-11, -16], [-33, -10 + wave], [-38, 6 + wave], [-20, 7], [-10, 0]], '#0e496b', INK, 1.8);
+    line(c, [[-35, 4 + wave], [-18, 5]], '#78f0ff', 2.6);
+    line(c, [[-12, -14], [-30, -18 - wave]], '#ffe066', 2.8);
+  } else if (st === 'supreme_auco') {
+    line(c, [[-12, -16], [-32, -26 + wave], [-40, -6 - wave], [-26, 7 + wave]], '#ffbdd6', 4.4);
+    line(c, [[-12, -16], [-32, -26 + wave], [-40, -6 - wave], [-26, 7 + wave]], '#fff5c4', 1.8);
+    line(c, [[10, -14], [24, -20 - wave], [30, -2 + wave]], '#ffd97a', 2.6);
+  } else if (st === 'supreme_cosmos') {
+    poly(c, [[-11, -17], [-34, -14 + wave], [-40, 4 + wave], [-21, 7], [-10, 0]], '#161038', '#6ef2ff', 1.8);
+    oval(c, -26, -6 + wave * .7, 1.8, 1.8, '#ffffff');
+    oval(c, -31, 0 + wave * .8, 1.4, 1.4, '#6ef2ff');
+    oval(c, -20, 1 + wave * .5, 1.6, 1.6, '#ffe680');
+  } else if (st === 'supreme_voidgold') {
+    poly(c, [[-11, -17], [-35, -13 + wave], [-41, 5 + wave], [-21, 8], [-10, 0]], '#14101c', '#ffcf5c', 1.9);
+    line(c, [[-14, -14], [-34, -6 + wave]], '#ffcf5c', 2.6);
+    line(c, [[-12, -6], [-36, 3 + wave]], '#fff3c4', 1.6);
+  }
+
+  // 2) ORNATE CHÍ TÔN ROBE / ARMOR TORSO
+  poly(c, [[-14, -15], [-17, 1], [-10, 6.5], [10, 6.5], [16, 1], [14, -15], [0, -18]], col, INK, 1.9);
+  if (st === 'supreme_emperor') {
+    poly(c, [[-18, -14], [-9, -19], [-2, -11], [-14, -8]], '#ffe27a', INK, 1.6);
+    poly(c, [[2, -11], [9, -19], [18, -14], [14, -8]], '#ffe27a', INK, 1.6);
+    line(c, [[-14, -2], [14, -2]], '#b82422', 3.8);
+    oval(c, 0, -2, 4.4, 4.4, '#42f5d4', '#8c5a12', 1.6);
+    line(c, [[-7, -14], [0, -6], [7, -14]], '#fff4bf', 2.2);
+  } else if (st === 'supreme_laclong') {
+    poly(c, [[-18, -14], [-9, -18], [-3, -10], [-14, -7]], '#2ec4e8', INK, 1.6);
+    poly(c, [[3, -10], [9, -18], [18, -14], [14, -7]], '#2ec4e8', INK, 1.6);
+    line(c, [[-14, -1], [14, -1]], '#ffe066', 3.4);
+    star(c, 0, -7, 6.2, 2.8, 8, time * .8, '#ffe066', '#6b4210');
+  } else if (st === 'supreme_auco') {
+    poly(c, [[-12, -14], [12, -14], [16, 5], [-16, 5]], '#fff5fa', INK, 1.6);
+    line(c, [[-11, -13], [0, -4], [11, -13]], '#ff8cb8', 2.8);
+    line(c, [[-13, -1], [13, -1]], '#ffd566', 3.2);
+    oval(c, 0, -1, 4.2, 4.2, '#ff7aa8', '#ffe680', 1.6);
+  } else if (st === 'supreme_cosmos') {
+    poly(c, [[-17, -14], [-8, -18], [-2, -10], [-14, -8]], '#382a82', '#6ef2ff', 1.5);
+    poly(c, [[2, -10], [8, -18], [17, -14], [14, -8]], '#382a82', '#6ef2ff', 1.5);
+    line(c, [[-13, -2], [13, -2]], '#6ef2ff', 2.6);
+    star(c, 0, -8, 6.5, 2.6, 4, time * 2, '#ffffff', '#6ef2ff');
+  } else if (st === 'supreme_voidgold') {
+    poly(c, [[-17, -16], [-11, -22], [-5, -13], [-14, -9]], '#ffcf5c', INK, 1.5);
+    poly(c, [[5, -13], [11, -22], [17, -16], [14, -9]], '#ffcf5c', INK, 1.5);
+    line(c, [[-10, -14], [0, -3], [10, -14]], '#ffcf5c', 2.8);
+    oval(c, 0, -7, 4.8, 4.8, '#fff4cc', '#ffcf5c', 1.6);
+    oval(c, 0, -7, 2.2, 2.2, '#181420');
+  }
+
+  // 3) NOBLE CHIBI HEAD, ROYAL HAIR & BESPOKE CHÍ TÔN CROWN
+  const skinTone = st === 'supreme_cosmos' ? '#eef6ff' : st === 'supreme_voidgold' ? '#fff4e6' : '#ffe4cc';
+  const hairCol = st === 'supreme_emperor' ? '#241c28'
+    : st === 'supreme_laclong' ? '#dff7ff'
+    : st === 'supreme_auco' ? '#2c1f36'
+    : st === 'supreme_cosmos' ? '#1c1854' : '#f2effa';
+  poly(c, [[-17, -26], [-21, -13 + wave * .4], [-13, -11], [13, -11], [19, -15 - wave * .3], [17, -26]], hairCol, INK, 1.6);
+  oval(c, 1, -26, 16, 14.5, skinTone, INK, 1.8);
+  poly(c, [[-15, -28], [-11, -39], [1, -41], [13, -38], [16, -27], [11, -32], [5, -29], [0, -33], [-7, -29], [-12, -32]], hairCol, INK, 1.6);
+
+  if (st === 'supreme_emperor') {
+    chibiEyes(c, -4, 7.5, -24.5, '#d9880b', 3.2, 'rgba(255,152,130,.45)', 'glow');
+    poly(c, [[1.8, -32], [3.5, -29], [1.8, -27.5], [0.1, -29]], '#e02f28', '#ffe47a', 1);
+    line(c, [[-1, -19.5], [2, -18.5], [5, -19.5]], '#8a4636', 1.6);
+    poly(c, [[-13, -37], [14, -37], [12, -43], [-11, -43]], '#f5c242', INK, 1.7);
+    poly(c, [[-21, -43], [22, -43], [19, -47], [-18, -47]], '#b82422', '#ffe680', 1.8);
+    const sway = Math.sin(time * 5.5) * 1.8;
+    for (let b = -2; b <= 2; b++) {
+      const bx = b * 6.5 + 1;
+      line(c, [[bx, -43], [bx + sway, -34]], '#ffe680', 1.2);
+      oval(c, bx + sway, -34, 1.9, 1.9, b % 2 ? '#42f5d4' : '#fff7cc', '#8c5a10', .8);
+    }
+  } else if (st === 'supreme_laclong') {
+    chibiEyes(c, -4, 7.5, -24.5, '#19a8d9', 3.2, 'rgba(120,220,255,.35)', 'glow');
+    poly(c, [[1.8, -32.5], [4.2, -29.5], [1.8, -27.5], [-0.6, -29.5]], '#ffe066', '#1b89b8', 1.1);
+    line(c, [[-1.5, -19.5], [2, -18.5], [5.5, -19.8]], '#5c3c36', 1.7);
+    poly(c, [[-14, -37], [14, -37], [11, -42], [-11, -42]], '#ffe066', INK, 1.7);
+    line(c, [[-9, -41], [-18, -53], [-26, -57]], '#ffe066', 4);
+    line(c, [[-15, -49], [-10, -57]], '#ffe066', 2.8);
+    line(c, [[10, -41], [19, -53], [27, -57]], '#ffe066', 4);
+    line(c, [[16, -49], [11, -57]], '#ffe066', 2.8);
+    const py = -54 + Math.sin(time * 5.2) * 2.2;
+    c.save(); c.globalCompositeOperation = 'lighter';
+    glowDisc(c, 1, py, 13, 'rgba(92,245,255,.82)', 'rgba(92,245,255,0)');
+    c.restore();
+    oval(c, 1, py, 4.8, 4.8, '#8ef8ff', '#13577a', 1.4);
+    oval(c, 0, py - 1.2, 1.8, 1.8, '#ffffff');
+  } else if (st === 'supreme_auco') {
+    chibiEyes(c, -4, 7.5, -24.5, '#7c388c', 3.3, 'rgba(255,148,190,.55)', 'cute');
+    oval(c, 1.8, -30, 2.2, 2.8, '#ff6ea8', '#ffe47a', 1);
+    arc(c, 1.8, -20.5, 3.2, .15, Math.PI - .15, '#9e4466', 1.6);
+    poly(c, [[-13, -38], [-5, -49], [1, -44], [7, -50], [14, -38]], '#ffd566', INK, 1.6);
+    poly(c, [[-15, -39], [-25, -46 + wave * .4], [-17, -34]], '#ff99be', INK, 1.3);
+    poly(c, [[15, -39], [25, -46 - wave * .4], [17, -34]], '#ff99be', INK, 1.3);
+    oval(c, 1, -43, 3.8, 3.8, '#ff78ad', '#fff4cc', 1.3);
+  } else if (st === 'supreme_cosmos') {
+    chibiEyes(c, -4, 7.5, -24.5, '#6ef2ff', 3.3, 'rgba(138,110,255,.4)', 'glow');
+    line(c, [[-1, -19.5], [4.5, -19.5]], '#8aa4ff', 1.6);
+    const cy = -50 + Math.sin(time * 4.5) * 2.5;
+    c.save(); c.translate(1, cy);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    glowDisc(c, 0, 0, 17, 'rgba(110,242,255,.78)', 'rgba(158,102,255,0)');
+    c.strokeStyle = '#6ef2ff'; c.lineWidth = 2.4;
+    c.beginPath(); c.ellipse(0, 0, 16, 4.8, -.2, 0, TAU); c.stroke();
+    c.restore();
+    oval(c, 0, 0, 6.2, 6.2, '#080614', '#ffe680', 1.8);
+    c.restore();
+  } else if (st === 'supreme_voidgold') {
+    c.save(); c.globalCompositeOperation = 'lighter';
+    glowDisc(c, -4, -24.5, 7, 'rgba(255,207,92,.85)', 'rgba(0,0,0,0)');
+    glowDisc(c, 7.5, -24.5, 7, 'rgba(255,255,255,.8)', 'rgba(0,0,0,0)');
+    c.restore();
+    oval(c, -4, -24.5, 3.2, 3.5, '#ffcf5c'); oval(c, -3.2, -25.8, 1.2, 1.2, '#ffffff');
+    oval(c, 7.5, -24.5, 3.2, 3.5, '#e8f4ff'); oval(c, 8.3, -25.8, 1.2, 1.2, '#ffffff');
+    line(c, [[-1, -19.5], [4.8, -19.8]], '#4a3d48', 1.6);
+    const cy = -47 + Math.sin(time * 5) * 2.2;
+    poly(c, [[-14, cy + 5], [-16, cy - 5], [-6, cy + 1], [1, cy - 9], [8, cy + 1], [17, cy - 5], [15, cy + 5]], '#181420', '#ffcf5c', 1.9);
+    star(c, 1, cy - 2, 4.5, 1.8, 4, time * 3, '#fff4bf', null);
+  }
+
+  // 4) FOREGROUND SIGNATURE FLOATING RELICS & ORBITING EFFECTS
+  if (st === 'supreme_emperor') {
+    for (let k = 0; k < 3; k++) {
+      const a = time * 2.8 + k * TAU / 3, ox = Math.cos(a) * 30, oy = -18 + Math.sin(a) * 12;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      glowDisc(c, ox, oy, 9, k % 2 ? 'rgba(66,245,212,.7)' : 'rgba(255,218,92,.75)', 'rgba(0,0,0,0)');
+      c.restore();
+      star(c, ox, oy, 5.2, 2.2, 4, time * 4 + k, k % 2 ? '#42f5d4' : '#ffe87a', INK);
+    }
+  } else if (st === 'supreme_laclong') {
+    for (let k = 0; k < 3; k++) {
+      const a = -time * 2.9 + k * TAU / 3, ox = Math.cos(a) * 29, oy = -15 + Math.sin(a) * 11;
+      c.save(); c.globalCompositeOperation = 'lighter';
+      glowDisc(c, ox, oy, 9, 'rgba(92,235,255,.72)', 'rgba(0,0,0,0)');
+      c.restore();
+      oval(c, ox, oy, 4, 4, '#d9fcff', '#1b89b8', 1.3);
+    }
+  } else if (st === 'supreme_auco') {
+    for (let k = 0; k < 5; k++) {
+      const a = time * 2.4 + k * TAU / 5, ox = Math.cos(a) * 31, oy = -18 + Math.sin(a * 1.4) * 14;
+      star(c, ox, oy, 4.8, 1.9, 4, time * 3.5 + k, k % 2 ? '#ffe47a' : '#ff9ec4', null);
+    }
+  } else if (st === 'supreme_cosmos') {
+    const a1 = time * 2.6, a2 = time * 2.6 + Math.PI;
+    const p1x = Math.cos(a1) * 31, p1y = -18 + Math.sin(a1) * 11;
+    const p2x = Math.cos(a2) * 28, p2y = -14 + Math.sin(a2) * 10;
+    oval(c, p1x, p1y, 4.6, 4.6, '#ffe47a', '#5942a8', 1.2);
+    c.strokeStyle = '#ffffff'; c.lineWidth = 1.2;
+    c.beginPath(); c.ellipse(p1x, p1y, 8, 2.5, -.3, 0, TAU); c.stroke();
+    oval(c, p2x, p2y, 3.8, 3.8, '#6ef2ff', '#2a2270', 1.2);
+  } else if (st === 'supreme_voidgold') {
+    for (let s = 0; s < 2; s++) {
+      const a = time * 3.1 + s * Math.PI;
+      const sx = Math.cos(a) * 31, sy = -18 + Math.sin(a) * 12;
+      c.save(); c.translate(sx, sy); c.rotate(a + Math.PI / 2);
+      const bladeCol = s === 0 ? '#ffcf5c' : '#fff6d8';
+      poly(c, [[0, -11], [2.4, -3], [1.6, 7], [-1.6, 7], [-2.4, -3]], bladeCol, '#181420', 1.1);
+      line(c, [[-4.5, 4], [4.5, 4]], '#ffcf5c', 2.1);
+      c.restore();
+    }
+  }
+  c.restore();
+}
+
 export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPos=null) {
   const t=teamPalette[team%2];
   const coatSpec=skinSpec(typeof outfit==='string'?outfit:(outfit?.coat||outfit?.color||outfit?.body),t.coat,'hoi',t.fringe);
   const coat=coatSpec.color, coatSt=coatSpec.style, coatAcc=coatSpec.accent;
+  const isSupreme=coatSt.startsWith('supreme_');
+  const supFx=isSupreme?(SUPREME_FX[coatSt]||SUPREME_FX.supreme_emperor):null;
   const dx=look.dx||0,dy=look.dy||0,speed=Math.hypot(dx,dy),pace=Math.min(1,speed/190);
   const beat=time*11+team*2+(p.index||0),bob=Math.sin(beat)*pace*1.8+.85*Math.sin(time*3.2+team+(p.index||0));
   const dir=team===0?1:-1;
@@ -2010,9 +2327,16 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
 
   if(ghosts.length){
     c.save();
+    if(isSupreme)c.globalCompositeOperation='lighter';
     for(const g of ghosts){
-      c.globalAlpha=g.alpha*.34;
-      oval(c,g.x,g.y-12,18,22,coat);
+      if(isSupreme){
+        c.globalAlpha=g.alpha*.48;
+        oval(c,g.x,g.y-14,22,26,supFx.ghost,supFx.slash1,1.6);
+        star(c,g.x,g.y-16,10*g.alpha,3.5*g.alpha,4,time*5,supFx.slash1,null);
+      } else {
+        c.globalAlpha=g.alpha*.34;
+        oval(c,g.x,g.y-12,18,22,coat);
+      }
     }
     c.restore();
   }
@@ -2049,7 +2373,9 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
 
   c.save();c.scale(dir*sx,sy);c.translate(0,bob);c.rotate(Math.max(-.12,Math.min(.12,dy*.00045))*dir);
   const isCustom=coatSt.startsWith('mythic_')||coatSt.startsWith('chibi_')||coatSt.startsWith('hero_');
-  if(isCustom){
+  if(isSupreme){
+    drawSupremeCharacter(c,coatSt,coat,coatAcc,time,beat,pace);
+  } else if(isCustom){
     drawCustomCharacter(c,coatSt,coat,coatAcc,time,beat,pace);
   } else {
     const shoe=(x,y)=>{oval(c,x,y,6.5,3.5,'#44404a',INK,1.5);line(c,[[x-3,y-1],[x+2,y-1]],cream,1.3)};
@@ -2149,10 +2475,23 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
   const fanAng=ang+dir*(charge*.68-Math.sin(swing*Math.PI*.83)*1.34);
   if(swing>.02){
     c.save();c.globalCompositeOperation='lighter';
-    c.globalAlpha=swing*.64;
-    arc(c,0,-8,42,ang-.92,ang+.92,p.ultArmed?'#ff9b4a':'#fff5cf',4.5*swing+1.5);
-    c.globalAlpha=swing*.42;
-    arc(c,0,-8,34,ang-.72,ang+.72,'#ffd16b',2.5);
+    if(isSupreme){
+      c.globalAlpha=swing*.85;
+      arc(c,0,-8,50,ang-1.08,ang+1.08,supFx.slash2,7*swing+2);
+      c.globalAlpha=swing*.75;
+      arc(c,0,-8,42,ang-.95,ang+.95,supFx.slash1,4.5*swing+1.4);
+      c.globalAlpha=swing*.58;
+      arc(c,0,-8,33,ang-.78,ang+.78,supFx.slash3,3.2*swing+1);
+      for(let s=-1;s<=1;s++){
+        const sa=ang+s*.62;
+        star(c,Math.cos(sa)*48,-8+Math.sin(sa)*48,9*swing,3*swing,4,time*9+s,supFx.slash1,null);
+      }
+    } else {
+      c.globalAlpha=swing*.64;
+      arc(c,0,-8,42,ang-.92,ang+.92,p.ultArmed?'#ff9b4a':'#fff5cf',4.5*swing+1.5);
+      c.globalAlpha=swing*.42;
+      arc(c,0,-8,34,ang-.72,ang+.72,'#ffd16b',2.5);
+    }
     c.restore();
   }
   const fanScale=(.82+.1*swing)*((p.wideTimer||0)>0?1.24:1);

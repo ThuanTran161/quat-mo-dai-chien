@@ -1,4 +1,4 @@
-const PREFIX='quatmo-shell-',CACHE=PREFIX+'1.9.0';
+const PREFIX='quatmo-shell-',CACHE=PREFIX+'2.0.0';
 const files=['/','/app.css','/app.mjs','/lobby.mjs','/shared/engine.mjs','/court-art.mjs','/court-sound.mjs','/court.css','/court.mjs','/festival.jpg','/map-dinh.jpg','/map-noel.jpg','/map-denlong.jpg','/map-phaohoa.jpg','/map-tramsen.jpg','/map-dinhmay.jpg','/map-nuilua.jpg','/map-bienngoc.jpg','/map-rungtre.jpg','/map-cungtrang.jpg','/icon.svg','/icon-180.png','/icon-192.png','/icon-512.png','/game.webmanifest','/body.ttf','/headline.ttf','/vendor/phaser.mjs'];
 
 self.addEventListener('install',event=>{

@@ -9,6 +9,7 @@ const send=(p,msg)=>{if(connected(p)&&p.socket.bufferedAmount<128000)p.socket.se
 const defaultMods=()=>({doubleBall:false,ballScale:1,targetScore:3,draftBuffs:false,powerups:true});
 const r1=v=>Math.round((v||0)*10)/10;
 const r2=v=>Math.round((v||0)*100)/100;
+const clampAxis=v=>Number.isFinite(v)?Math.max(-1,Math.min(1,v)):0;
 const PHASES=['serve','play','goal','draft','finished'];
 function packBallArr(b){
   return [r1(b.x),r1(b.y),r1(b.vx),r1(b.vy),r1(b.spin),b.heldBy,b.lastTouch,b.lastTouchTeam,b.firework?1:0,b.feint?1:0,b.ult||''];
@@ -16,7 +17,7 @@ function packBallArr(b){
 function packPlayerArr(p){
   return [p.index,p.team,p.slot,r1(p.x),r1(p.y),r1(p.vx),r1(p.vy),r2(p.aimX),r2(p.aimY),r2(p.charge),p.holding?1:0,r2(p.swing),r2(p.cooldown),r2(p.dash),r2(p.dashCd),r2(p.dashX),r2(p.dashY),r1(p.spirit),p.ultType,p.ultArmed?1:0,p.buffs?.length?p.buffs:0,r1(p.frozen),r1(p.boostTimer),r1(p.wideTimer)];
 }
-// Ultra-compact frame (~300 bytes) for 60Hz jitter-free online play!
+// Ultra-compact frame (~280 bytes) for 60Hz jitter-free online play!
 function packCompact(s,newEvents,acks){
   const m={
     t:'s', k:s.tick, e:r2(s.elapsed), sc:s.score,
@@ -92,7 +93,7 @@ export function createRooms(store){
   }
   async function create(id,mapId){const old=member(id);if(old)return {code:old.code};
     let code;do{code=randomBytes(3).toString('hex').toUpperCase();}while(rooms.has(code));
-    const r={code,mapId:validMap(mapId)?mapId:'dinh',teamSize:1,modifiers:defaultMods(),phase:'lobby',players:[],messages:[],state:null,lastSentEventId:0,touched:Date.now()};
+    const r={code,mapId:validMap(mapId)?mapId:'dinh',teamSize:1,modifiers:defaultMods(),phase:'lobby',players:[],messages:[],state:null,lastSentEventId:0,dirty:false,touched:Date.now()};
     rooms.set(code,r);
     try{await add(r,id);}catch(e){rooms.delete(code);throw e;}
     return {code};}
@@ -102,7 +103,7 @@ export function createRooms(store){
     const old=member(id);if(old)leave(old,old.players.find(p=>p.id===id));
     await add(r,id);inform(r);return {code};}
   function start(r){
-    r.phase='playing';r.matchId=randomUUID();r.lastSentEventId=0;
+    r.phase='playing';r.matchId=randomUUID();r.lastSentEventId=0;r.dirty=false;
     r.state=createGame({mapId:r.mapId,seed:randomBytes(4).readUInt32LE(0),teamSize:r.teamSize,modifiers:r.modifiers,ults:r.players.map(p=>p.ultType)});
     r.players.forEach((p,seat)=>{p.input={};p.seq=0;send(p,{type:'start',state:r.state,seat});});inform(r);
   }
@@ -121,15 +122,32 @@ export function createRooms(store){
     socket.on('error',()=>{});
     socket.on('message',raw=>{
       if(p.socket!==socket)return;
-      const now=Date.now();if(now-since>1000){n=0;since=now;}if(++n>260){socket.close(1008);return;}
+      const now=Date.now();if(now-since>1000){n=0;since=now;}if(++n>300){socket.close(1008);return;}
       let m;try{m=JSON.parse(raw);}catch{return;}if(!m||typeof m!=='object')return;
       r.touched=now;
+      if(m.t==='i'&&r.phase==='playing'){
+        const d=m.d;if(!Array.isArray(d)||d.length<5)return;
+        if(Number.isInteger(m.q)&&m.q>p.seq)p.seq=m.q;
+        const fl=d[4]|0;
+        const pick=Number.isInteger(d[5])&&d[5]>=0&&d[5]<3?d[5]:p.input.pick;
+        p.input={
+          mx:clampAxis(d[0]),my:clampAxis(d[1]),aimX:clampAxis(d[2]),aimY:clampAxis(d[3]),
+          hold:Boolean(fl&1),
+          tap:p.input.tap===true||Boolean(fl&2),
+          dash:p.input.dash===true||Boolean(fl&4),
+          feint:p.input.feint===true||Boolean(fl&8),
+          ult:p.input.ult===true||Boolean(fl&16),
+          pick,
+        };
+        return;
+      }
+      if(m.t==='p'){send(p,{t:'o',v:m.v});return;}
       if(m.type==='ping'){send(p,{type:'pong',t:m.t});return;}
       if(m.type==='leave'){leave(r,p);return;}
       if(m.type==='input'&&r.phase==='playing'){
         const v=m.input;if(!v||typeof v!=='object')return;
         if(Number.isInteger(m.seq)&&m.seq>p.seq)p.seq=m.seq;
-        const axis=k=>Number.isFinite(v[k])?Math.max(-1,Math.min(1,v[k])):0;
+        const axis=k=>clampAxis(v[k]);
         const pick=Number.isInteger(v.pick)&&v.pick>=0&&v.pick<3?v.pick:p.input.pick;
         p.input={
           mx:axis('mx'),my:axis('my'),aimX:axis('aimX'),aimY:axis('aimY'),
@@ -167,18 +185,23 @@ export function createRooms(store){
   let previous=performance.now(),acc=0,lastPing=Date.now();
   const timer=setInterval(()=>{
     const current=performance.now();acc+=Math.min(120,current-previous);previous=current;
+    // Drain simulation steps cleanly, then emit ONE snapshot per turn to avoid packet clumping
     while(acc>=1000/60){acc-=1000/60;
       for(const r of rooms.values()){if(r.phase!=='playing')continue;
         if(r.resumeAt>Date.now())continue;
         stepGame(r.state,r.players.map(p=>p.input));
         r.players.forEach(p=>{p.input.tap=false;p.input.dash=false;p.input.feint=false;p.input.ult=false;p.input.pick=undefined;});
-        if(r.state.phase==='finished'){finish(r,'goal');continue;}
-        const newEvents=r.state.eventId>r.lastSentEventId?r.state.events.filter(e=>e.id>r.lastSentEventId):[];
-        const urgent=newEvents.length>0;
-        // Full 60Hz ultra-compact snapshot streaming (~300 bytes/frame)
-        if(urgent)r.lastSentEventId=r.state.eventId;
-        broadcast(r,packCompact(r.state,newEvents,r.players.map(p=>p.seq)),urgent);
+        if(r.state.phase==='finished'){r.dirty=false;finish(r,'goal');continue;}
+        r.dirty=true;
       }
+    }
+    for(const r of rooms.values()){
+      if(!r.dirty||r.phase!=='playing'||!r.state)continue;
+      r.dirty=false;
+      const newEvents=r.state.eventId>r.lastSentEventId?r.state.events.filter(e=>e.id>r.lastSentEventId):[];
+      const urgent=newEvents.length>0;
+      if(urgent)r.lastSentEventId=r.state.eventId;
+      broadcast(r,packCompact(r.state,newEvents,r.players.map(p=>p.seq)),urgent);
     }
     const now=Date.now();
     if(now-lastPing>=12000){lastPing=now;

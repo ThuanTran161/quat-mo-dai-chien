@@ -1,4 +1,4 @@
-import { W,H,MAPS,ULTS,BUFF_CARDS,createGame,stepGame,botInput,PILLARS } from '/shared/engine.mjs';
+import { W,H,MAPS,ULTS,BUFF_CARDS,createGame,stepGame,botInput,PILLARS,GOAL_HALF,BALL_RADIUS,WIND_HALF } from '/shared/engine.mjs';
 import {boardArt,drawParallaxBackdrop,drawSnowTracks,drawMapLive,drawDiegeticHUD,drawLightingAndBloom,drawBall,drawPlayer} from './court-art.mjs';
 import {makeAudio} from './court-sound.mjs';
 import {Game, Scene, CANVAS, Scale} from '/vendor/phaser.mjs';
@@ -13,6 +13,68 @@ const svgFull='<svg class="qm-svg" viewBox="0 0 24 24" aria-hidden="true"><path 
 
 const tau=Math.PI*2,clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
+
+// Exact client-side prediction physics matching shared/engine.mjs movePlayer
+function stepPredPlayer(p,input,dt,carrying,phase,side){
+  let mx=clamp(input.mx||0,-1,1),my=clamp(input.my||0,-1,1);
+  const mlen=Math.hypot(mx,my);if(mlen>1){mx/=mlen;my/=mlen;}
+  p.dash=Math.max(0,(p.dash||0)-dt);
+  p.dashCd=Math.max(0,(p.dashCd||0)-dt);
+  p.frozen=Math.max(0,(p.frozen||0)-dt);
+  p.boostTimer=Math.max(0,(p.boostTimer||0)-dt);
+  p.wideTimer=Math.max(0,(p.wideTimer||0)-dt);
+  p.swing=Math.max(0,(p.swing||0)-dt*4.4);
+  const hasFast=Array.isArray(p.buffs)&&p.buffs.includes('fastDash');
+  if(input.dash&&p.dashCd<=0&&!carrying&&phase==='play'){
+    let dx=mx,dy=my;const dl=Math.hypot(dx,dy);
+    if(dl>.1){dx/=dl;dy/=dl;}else{const vl=Math.hypot(p.vx,p.vy);if(vl>40){dx=p.vx/vl;dy=p.vy/vl;}else{dx=side?-1:1;dy=0;}}
+    p.dash=.14;p.dashCd=1.35*(hasFast?.65:1);p.dashX=dx;p.dashY=dy;
+  }
+  if(p.dash>0){
+    const fm=p.frozen>0?.65:1;
+    p.vx=p.dashX*740*fm;p.vy=p.dashY*740*fm;
+  }else{
+    const bSpd=hasFast?1.14:1, bm=p.boostTimer>0?1.28:1, fm=p.frozen>0?.55:1;
+    const spd=330*bSpd*bm*fm*(p.holding||carrying?.58:1);
+    const sm=Math.min(1,dt*19);
+    p.vx+=(mx*spd-p.vx)*sm;p.vy+=(my*spd-p.vy)*sm;
+  }
+  const minX=side?W/2+16:24,maxX=side?W-24:W/2-16;
+  p.x=clamp(p.x+p.vx*dt,minX,maxX);
+  p.y=clamp(p.y+p.vy*dt,24,H-24);
+  if(Math.hypot(input.aimX||0,input.aimY||0)>.04){
+    const fc=side?-1:1,ang=clamp(Math.atan2(input.aimY,input.aimX*fc),-1.32,1.32);
+    p.aimX=Math.cos(ang)*fc;p.aimY=Math.sin(ang);
+  }
+}
+
+// Smooth client-side ball visual integration (matches engine.mjs curves, wind, tide, feint & walls)
+function stepBallVisual(b,dt,st){
+  if((b.heldBy??-1)!==-1||dt<=0)return;
+  const r=BALL_RADIUS*(st.modifiers?.ballScale||1);
+  if(st.mapId==='denlong'&&Math.abs(b.x-W/2)<WIND_HALF&&Math.abs(b.vx)>0)b.vy+=(st.wind||0)*160*dt;
+  if(st.mapId==='bienngoc'&&Math.hypot(b.vx,b.vy)>40)b.vy+=(st.tide||0)*95*dt;
+  if(b.feint){
+    const drag=Math.max(0,1-dt*1.15);b.vx*=drag;b.vy*=drag;
+    if(Math.hypot(b.vx,b.vy)<165)b.feint=false;
+  }
+  const spd=Math.hypot(b.vx,b.vy);
+  if(Math.abs(b.spin||0)>.001&&spd>40){
+    const nx=-b.vy/spd,ny=b.vx/spd,curve=b.spin*155*dt;
+    b.vx+=nx*curve;b.vy+=ny*curve;
+    b.spin*=Math.max(0,1-dt*1.35);
+    if(Math.abs(b.spin)<.01)b.spin=0;
+  }
+  b.x+=b.vx*dt;b.y+=b.vy*dt;
+  if(b.y<r){b.y=r+(r-b.y);b.vy=Math.abs(b.vy);}
+  else if(b.y>H-r){b.y=(H-r)-(b.y-(H-r));b.vy=-Math.abs(b.vy);}
+  const inGoalMouth=Math.abs(b.y-H/2)<GOAL_HALF;
+  if(!inGoalMouth){
+    if(b.x<r){b.x=r+(r-b.x);b.vx=Math.abs(b.vx);}
+    else if(b.x>W-r){b.x=(W-r)-(b.x-(W-r));b.vx=-Math.abs(b.vx);}
+  }
+  b.x=clamp(b.x,-r,W+r);b.y=clamp(b.y,r,H-r);
+}
 
 function stickerActor(c,index,age){
   c.save();c.translate(-70,0);c.scale(.85,.85);
@@ -146,7 +208,12 @@ export function mountCourt(container,options={}) {
   let rad=1,ox=0,oy=0,stageWidth=1,stageHeight=1,dpr=1,padRightEdge=1,padBottomEdge=1;
   let lastState=null,arrival=0,snapInterval=1/60,unsubscribe,onlineRememberedEnd=null,pingPollAt=0;
   let sentMx=0,sentMy=0,sentAimX=side?-1:1,sentAimY=0,minSendDue=0;
+  // Peak low-latency client prediction + reconciliation + smooth physics visual balls
   let predMe=online&&state.players[localSeat]?{...state.players[localSeat]}:null;
+  let predErrX=0, predErrY=0, pendingInputs=[];
+  let visBalls=online?[state.ball,...(state.extraBalls||[])].map(b=>({...b,errX:0,errY:0})):[];
+  let opSmooth=new Map();
+  let lastCountdownSec=99, urgentPlayed=false;
   let touchLeft=null,touchRight=null,feel=0,emoteDue=0,mutedStickers=false;
   let mousePos=null,mouseMovedAt=0,aimByKeys=true,keyAimY=0;
   let trauma=0,kickX=0,kickY=0,hitStop=0,camX=0,camY=0,camZoom=1;
@@ -348,7 +415,7 @@ export function mountCourt(container,options={}) {
     if(ended||!overlay.hidden)return;
     if(e.button===2){
       e.preventDefault();sound.unlock();
-      const pt=worldPoint(e), me=state.players[localSeat];
+      const pt=worldPoint(e), me=online&&predMe?predMe:state.players[localSeat];
       mousePos={x:pt.x,y:pt.y};mouseMovedAt=performance.now();aimByKeys=false;
       if(me)setAim(pt.wx-me.x,pt.wy-me.y);
       inp.feint=true;inp.hold=false;feel=.75;return;
@@ -362,7 +429,7 @@ export function mountCourt(container,options={}) {
     }
     if(touchRight)return;
     touchRight={id:e.pointerId,...pt,sx:pt.x,sy:pt.y,at:performance.now()};inp.hold=true;
-    const me=state.players[localSeat];
+    const me=online&&predMe?predMe:state.players[localSeat];
     if(!wasTouch&&me){
       mousePos={x:pt.x,y:pt.y};mouseMovedAt=performance.now();aimByKeys=false;
       setAim(pt.wx-me.x,pt.wy-me.y);
@@ -371,7 +438,7 @@ export function mountCourt(container,options={}) {
     q('.qm-emotes').hidden=true;
   }
   function pointerMove(e){
-    const pt=worldPoint(e), me=state.players[localSeat];
+    const pt=worldPoint(e), me=online&&predMe?predMe:state.players[localSeat];
     if(touchLeft?.id===e.pointerId){touchLeft.x=pt.x;touchLeft.y=pt.y}
     if(touchRight?.id===e.pointerId){
       touchRight.x=pt.x;touchRight.y=pt.y;
@@ -432,7 +499,7 @@ export function mountCourt(container,options={}) {
     const y=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);
     const jx=touchLeft?clamp((touchLeft.x-touchLeft.sx)/42,-1,1):0,jy=touchLeft?clamp((touchLeft.y-touchLeft.sy)/42,-1,1):0;
     inp.mx=clamp(x+jx,-1,1)*(side?-1:1);inp.my=clamp(y+jy,-1,1);
-    const me=state.players[localSeat];
+    const me=online&&predMe?predMe:state.players[localSeat];
     if(!wasTouch&&me){
       if(!aimByKeys&&mousePos){
         const pt=screenToWorld(mousePos.x,mousePos.y);
@@ -494,6 +561,71 @@ export function mountCourt(container,options={}) {
     card.append(button(trained?'Về sảnh':options.nextLabel||'Xem kết quả',()=>{dispose();if(trained) options.onExit?.();else if(options.onFinish) options.onFinish(result);else options.onExit?.()}));
   }
 
+  function reconcileOnline(next){
+    // 1. Reconcile local player using server ack + unacked pendingInputs replay (ZERO backward pull!)
+    const srvMe=next.players[localSeat];
+    if(srvMe){
+      const ack=Array.isArray(next.acks)?(next.acks[localSeat]||0):0;
+      while(pendingInputs.length&&pendingInputs[0].seq<=ack)pendingInputs.shift();
+      if(!predMe||next.phase==='serve'||next.phase==='goal'){
+        predMe={...srvMe};predErrX=0;predErrY=0;pendingInputs.length=0;
+      }else{
+        const oldVisX=predMe.x+predErrX, oldVisY=predMe.y+predErrY;
+        const oldSwing=predMe.swing||0, oldCharge=predMe.charge||0;
+        const rec={...srvMe};
+        const carrying=next.ball.heldBy===localSeat||(next.extraBalls||[]).some(b=>b.heldBy===localSeat);
+        for(const pIn of pendingInputs){
+          stepPredPlayer(rec,pIn,pIn.dt,carrying,next.phase,side);
+        }
+        const ex=oldVisX-rec.x, ey=oldVisY-rec.y;
+        if(Math.hypot(ex,ey)>115){predErrX=0;predErrY=0;}
+        else{predErrX=ex;predErrY=ey;}
+        rec.swing=Math.max(rec.swing||0,oldSwing*.92);
+        if(inp.hold&&(rec.cooldown||0)<=0)rec.charge=Math.max(rec.charge||0,oldCharge);
+        predMe=rec;
+      }
+    }
+
+    // 2. Update physics-simulated visual balls with half-RTT forward compensation!
+    const rttMs=options.network?.getRtt?.()||options.network?.getPing?.()||0;
+    const lead=next.phase==='play'?clamp(rttMs/2000,0,.068):0;
+    const srvBalls=[next.ball,...(next.extraBalls||[])];
+    if(visBalls.length!==srvBalls.length){
+      visBalls=srvBalls.map(b=>({...b,errX:0,errY:0}));
+    }
+    for(let i=0;i<srvBalls.length;i++){
+      const sb=srvBalls[i], vb=visBalls[i];
+      const target={...sb};
+      if((target.heldBy??-1)===-1&&lead>0){
+        let rem=lead;
+        while(rem>0.0005){const step=Math.min(rem,1/120);stepBallVisual(target,step,next);rem-=step;}
+      }
+      const curX=vb.x+(vb.errX||0), curY=vb.y+(vb.errY||0);
+      const dist=Math.hypot(curX-target.x,curY-target.y);
+      const reversed=(vb.vx*target.vx<-3500)||(vb.vy*target.vy<-3500);
+      if(next.phase!=='play'||target.heldBy>=0||dist>135||reversed){
+        visBalls[i]={...target,errX:0,errY:0};
+      }else{
+        visBalls[i]={...target,errX:curX-target.x,errY:curY-target.y};
+      }
+    }
+
+    // 3. Smooth opponent positions with tiny velocity lead (no stutter)
+    const opLead=next.phase==='play'?clamp(rttMs/4000,0,.032):0;
+    for(let i=0;i<next.players.length;i++){
+      if(i===localSeat)continue;
+      const sp=next.players[i];
+      const tx=clamp(sp.x+(sp.vx||0)*opLead,24,W-24), ty=clamp(sp.y+(sp.vy||0)*opLead,24,H-24);
+      const prev=opSmooth.get(i);
+      if(!prev||next.phase==='serve'||Math.hypot(prev.x-tx,prev.y-ty)>135){
+        opSmooth.set(i,{...sp,x:tx,y:ty,errX:0,errY:0});
+      }else{
+        const cx=prev.x+(prev.errX||0), cy=prev.y+(prev.errY||0);
+        opSmooth.set(i,{...sp,x:tx,y:ty,errX:cx-tx,errY:cy-ty});
+      }
+    }
+  }
+
   function net(msg){
     if(dead||!msg)return;
     if(msg.type==='state'&&msg.state){
@@ -503,22 +635,10 @@ export function mountCourt(container,options={}) {
       const rx=performance.now()/1000;
       if(arrival>0){
         const gap=rx-arrival;
-        if(gap>.008&&gap<.14)snapInterval=lerp(snapInterval,clamp(gap,.014,.065),.28);
+        if(gap>.006&&gap<.14)snapInterval=lerp(snapInterval,clamp(gap,.014,.065),.28);
       }
       lastState=state;state=next;arrival=rx;netWait=false;netMessage='';
-      const srvMe=state.players[localSeat];
-      if(srvMe){
-        if(!predMe||state.phase==='serve'||Math.hypot(predMe.x-srvMe.x,predMe.y-srvMe.y)>115){
-          predMe={...srvMe};
-        }else{
-          predMe.x=lerp(predMe.x,srvMe.x,.22);predMe.y=lerp(predMe.y,srvMe.y,.22);
-          predMe.vx=lerp(predMe.vx,srvMe.vx,.28);predMe.vy=lerp(predMe.vy,srvMe.vy,.28);
-          predMe.dashCd=srvMe.dashCd;predMe.spirit=srvMe.spirit;predMe.ultArmed=srvMe.ultArmed;
-          predMe.ultType=srvMe.ultType;predMe.buffs=srvMe.buffs;predMe.cooldown=srvMe.cooldown;
-          predMe.frozen=srvMe.frozen||0;predMe.boostTimer=srvMe.boostTimer||0;predMe.wideTimer=srvMe.wideTimer||0;
-          predMe.holding=srvMe.holding;predMe.swing=Math.max(predMe.swing||0,srvMe.swing||0);
-        }
-      }
+      reconcileOnline(next);
       if(state.phase==='finished')finish();
     }else if(msg.type==='emote'){displaySticker(msg.side,msg.index)}
     else if(msg.type==='status'){netMessage=msg.message||'';netWait=!!netMessage}
@@ -713,34 +833,28 @@ export function mountCourt(container,options={}) {
 
   function render(dt,now){
     const mov=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-    const elapsedNet=online&&lastState?Math.max(0,now-arrival):0;
-    const blend=online&&lastState?clamp(elapsedNet/snapInterval,0,1):1;
-    const extraT=online&&lastState&&elapsedNet>snapInterval?Math.min(.085,elapsedNet-snapInterval):0;
-    const ballLead=online?Math.min(.048,((options.network?.getPing?.()||0)/2000)*.55):0;
-    function pos(obj,old,isBall=false){
-      if(!online||!old||Math.hypot(obj.x-old.x,obj.y-old.y)>135)return obj;
-      if(isBall&&(obj.heldBy??-1)===-1){
-        const proj=extraT+ballLead;
-        const bx=lerp(old.x,obj.x,blend)+(obj.vx||0)*proj;
-        let by=lerp(old.y,obj.y,blend)+(obj.vy||0)*proj;
-        if(by<12)by=24-by;else if(by>H-12)by=2*(H-12)-by;
-        return {...obj,x:clamp(bx,0,W),y:clamp(by,12,H-12)};
+    const bDecay=Math.exp(-22*dt);
+    const pDecay=Math.exp(-18*dt);
+    if(online){
+      predErrX*=pDecay;predErrY*=pDecay;
+      if(Math.abs(predErrX)<.05)predErrX=0;if(Math.abs(predErrY)<.05)predErrY=0;
+      for(const vb of visBalls){
+        if(state.phase==='play'&&(vb.heldBy??-1)===-1)stepBallVisual(vb,dt,state);
+        vb.errX=(vb.errX||0)*bDecay;vb.errY=(vb.errY||0)*bDecay;
       }
-      if(extraT>0){
-        const pad=24;
-        return {...obj,x:clamp(obj.x+(obj.vx||0)*extraT,pad,W-pad),y:clamp(obj.y+(obj.vy||0)*extraT,pad,H-pad)};
+      for(const op of opSmooth.values()){
+        if(state.phase==='play'){
+          op.x=clamp(op.x+(op.vx||0)*dt,24,W-24);
+          op.y=clamp(op.y+(op.vy||0)*dt,24,H-24);
+        }
+        op.errX=(op.errX||0)*pDecay;op.errY=(op.errY||0)*pDecay;
       }
-      return {
-        ...obj,
-        x:lerp(old.x,obj.x,blend), y:lerp(old.y,obj.y,blend),
-        aimX:old.aimX!==undefined?lerp(old.aimX,obj.aimX,blend):obj.aimX,
-        aimY:old.aimY!==undefined?lerp(old.aimY,obj.aimY,blend):obj.aimY,
-        charge:old.charge!==undefined?lerp(old.charge,obj.charge,blend):obj.charge,
-      };
     }
 
-    const balls=[pos(state.ball,lastState?.ball,true),...(state.extraBalls||[]).map((b,i)=>pos(b,lastState?.extraBalls?.[i],true))];
-    const primaryBall=balls[0];
+    const balls=online&&visBalls.length
+      ? visBalls.map(vb=>({...vb,x:vb.x+(vb.errX||0),y:vb.y+(vb.errY||0)}))
+      : [state.ball,...(state.extraBalls||[])];
+    const primaryBall=balls[0]||state.ball;
     const heat=Math.min(1,(state.rally||0)/10);
     const bScale=state.modifiers?.ballScale||1;
 
@@ -749,7 +863,7 @@ export function mountCourt(container,options={}) {
     const targetZoom=isFull||mov?baseZoom:baseZoom*(state.phase==='goal'?1.02:1+heat*.01);
     let targetCamX=0, targetCamY=0;
     if(!isFull&&!mov){
-      const meCam=online&&predMe?predMe:state.players[localSeat];
+      const meCam=online&&predMe?{x:predMe.x+predErrX,y:predMe.y+predErrY}:state.players[localSeat];
       const focusX=((primaryBall.x*.62+(meCam?meCam.x:W/2)*.38)-W/2)*(side?-1:1);
       const focusY=(primaryBall.y*.62+(meCam?meCam.y:H/2)*.38)-H/2;
       const extraPanX=Math.max(0,(1036*rad*camZoom-stageWidth)/2);
@@ -776,7 +890,7 @@ export function mountCourt(container,options={}) {
     if((state.rally||0)!==lastRally){if(state.rally>lastRally)rallyPop=1;lastRally=state.rally||0;}
 
     const meRaw=state.players[localSeat];
-    const readyNow=(meRaw?.charge||0)>=.95;
+    const readyNow=((online&&predMe?predMe.charge:meRaw?.charge)||0)>=.95;
     if(readyNow&&!wasChargeReady){sound.fx('chargeReady');chargeReadyAge=.001;}
     wasChargeReady=readyNow;
     if(chargeReadyAge>0){chargeReadyAge+=dt;if(chargeReadyAge>=.35)chargeReadyAge=0;}
@@ -803,7 +917,12 @@ export function mountCourt(container,options={}) {
     c.drawImage(board,-66,-60);
 
     // 2. Real-time footprints & skid tracks on Đêm Noel snow!
-    const players=state.players.map((pl,i)=>online&&i===localSeat&&predMe?{...pl,...predMe}:pos(pl,lastState?.players?.[i],false));
+    const players=state.players.map((pl,i)=>{
+      if(!online)return pl;
+      if(i===localSeat&&predMe)return {...pl,...predMe,x:predMe.x+predErrX,y:predMe.y+predErrY};
+      const op=opSmooth.get(i);
+      return op?{...pl,...op,x:op.x+(op.errX||0),y:op.y+(op.errY||0)}:pl;
+    });
     if(mapId==='noel'){
       for(let i=0;i<players.length;i++){
         const p=players[i], prev=lastTrackPos[i];
@@ -829,7 +948,7 @@ export function mountCourt(container,options={}) {
     // 5. Diegetic HUD
     const ax=side?-Math.max(.15,-inp.aimX):Math.max(.15,inp.aimX), ay=inp.aimY;
     const showAim=touchRight||inp.hold||(!coarse&&document.activeElement===canvas);
-    drawDiegeticHUD(c,online&&predMe?{...state,players}:state,now,localSeat,{x:ax,y:ay},showAim,chargeReadyAge);
+    drawDiegeticHUD(c,online?{...state,players}:state,now,localSeat,{x:ax,y:ay},showAim,chargeReadyAge);
 
     // 6. Shockwave rings
     rings=rings.filter(r=>r.age<r.life);
@@ -870,7 +989,6 @@ export function mountCourt(container,options={}) {
         tr.push({x:b.x,y:b.y});if(tr.length>11)tr.shift();
       }
       if(b.heldBy>=0||Math.hypot(b.vx,b.vy)<5)tr.length=0;
-      // Firework sparkler shedding in flight
       if(b.firework&&Math.random()<.65){
         particles.push({x:b.x,y:b.y,vx:(Math.random()-.5)*90,vy:(Math.random()-.5)*90,life:.26,age:0,color:Math.random()<.5?'#fff6b8':'#ff7c3b',size:2.4,kind:'spark'});
       }
@@ -900,7 +1018,7 @@ export function mountCourt(container,options={}) {
     }
     c.globalAlpha=1;
 
-    // 11. Mid-layer realistic weather (swirling snowflakes / embers / drifting petals / sparkles)
+    // 11. Mid-layer realistic weather
     if(!mov){
       const snowGust=mapId==='noel'?(state.golden||state.lastLight?58:24)+Math.sin(now*.7)*16:0;
       const windPush=mapId==='denlong'?(state.wind||0)*105:0;
@@ -920,7 +1038,6 @@ export function mountCourt(container,options={}) {
           c.fillStyle=a.hue?'#ffd269':'#ff8a4c';
           c.beginPath();c.arc(a.x,a.y,a.size,0,tau);c.fill();
         } else if(mapId==='denlong'){
-          // Real spinning flower petals drifting faithfully with the vertical wind!
           a.y+=(windPush+Math.sin(now+a.phase)*14)*dt;a.x+=Math.cos(now*.9+a.phase)*16*dt;a.rot+=dt*2.4;
           if(a.y>H+60)a.y=-60;if(a.y<-60)a.y=H+60;
           if(a.x>W+70)a.x=-70;if(a.x<-70)a.x=W+70;
@@ -928,7 +1045,6 @@ export function mountCourt(container,options={}) {
           c.globalAlpha=.68;c.fillStyle=a.hue===0?'#ffb89e':a.hue===1?'#ffe09c':'#ff8d7d';
           c.beginPath();c.ellipse(0,0,a.size,a.size*.48,0,0,tau);c.fill();c.restore();
         } else if(mapId==='tramsen'){
-          // Glowing golden fireflies bobbing gently over moonlit lotus pond
           a.y-=a.speed*.42*dt;a.x+=Math.sin(now*1.3+a.phase)*20*dt;
           if(a.y<-50){a.y=H+50;a.x=Math.random()*1120-60;}
           c.globalCompositeOperation='lighter';
@@ -936,14 +1052,12 @@ export function mountCourt(container,options={}) {
           c.fillStyle=a.hue===0?'#ffe97a':a.hue===1?'#9df5e3':'#ffb5cd';
           c.beginPath();c.arc(a.x,a.y,a.size*.95,0,tau);c.fill();
         } else if(mapId==='dinhmay'){
-          // Fast drifting golden-white sky cloud wisps & wind streaks
           a.x+=(a.speed*1.9+24)*dt;a.y+=Math.sin(now*1.7+a.phase)*14*dt;
           if(a.x>W+90){a.x=-90;a.y=Math.random()*640-40;}
           c.globalAlpha=.22+.24*Math.abs(Math.sin(now*1.6+a.phase));
           c.fillStyle=a.hue===0?'#fff5d8':a.hue===1?'#c9f6ef':'#ffdba8';
           c.beginPath();c.ellipse(a.x,a.y,a.size*5.2,a.size*.85,0,0,tau);c.fill();
         } else if(mapId==='nuilua'){
-          // Rising fiery volcanic embers
           a.y-=a.speed*1.25*dt;a.x+=Math.sin(now*2.3+a.phase)*24*dt;
           if(a.y<-50){a.y=H+50;a.x=Math.random()*1120-60;}
           c.globalCompositeOperation='lighter';
@@ -951,14 +1065,12 @@ export function mountCourt(container,options={}) {
           c.fillStyle=a.hue===0?'#ffe07a':a.hue===1?'#ff7833':'#ff4220';
           c.beginPath();c.arc(a.x,a.y,a.size*1.05,0,tau);c.fill();
         } else if(mapId==='bienngoc'){
-          // Shimmering underwater bubbles rising gently
           a.y-=a.speed*.75*dt;a.x+=Math.sin(now*1.7+a.phase)*15*dt;
           if(a.y<-40){a.y=H+40;a.x=Math.random()*1120-60;}
           c.globalAlpha=.32+.35*Math.abs(Math.sin(now*2+a.phase));
           c.strokeStyle='#b8fbff';c.lineWidth=1.2;c.fillStyle='rgba(176,252,255,.16)';
           c.beginPath();c.arc(a.x,a.y,a.size*1.35,0,tau);c.fill();c.stroke();
         } else if(mapId==='rungtre'){
-          // Drifting emerald bamboo leaves spinning softly
           a.y+=a.speed*.62*dt;a.x+=(Math.sin(now*1.4+a.phase)*26+16)*dt;a.rot+=dt*2.2;
           if(a.y>H+50){a.y=-50;a.x=Math.random()*1120-60;}
           if(a.x>W+70)a.x=-70;
@@ -966,7 +1078,6 @@ export function mountCourt(container,options={}) {
           c.globalAlpha=.58;c.fillStyle=a.hue===0?'#59a84f':a.hue===1?'#84c966':'#d4e888';
           c.beginPath();c.ellipse(0,0,a.size*2.2,a.size*.62,0,0,tau);c.fill();c.restore();
         } else if(mapId==='cungtrang'){
-          // Twinkling golden-silver starlight motes
           a.y-=a.speed*.3*dt;a.x+=Math.cos(now*1.1+a.phase)*12*dt;
           if(a.y<-40){a.y=H+40;a.x=Math.random()*1120-60;}
           c.globalCompositeOperation='lighter';
@@ -1015,7 +1126,7 @@ export function mountCourt(container,options={}) {
     if(holdingMine&&players[localSeat])pill(c,flipx(players[localSeat].x),players[localSeat].y-62,'Hất ngay!','#8c3326','#fff4cc','#ffd46b');
     c.restore(); // end viewport
 
-    // 14. Foreground out-of-focus bokeh snow layer (in front of entire arena!) on Đêm Noel
+    // 14. Foreground out-of-focus bokeh snow layer on Đêm Noel
     if(mapId==='noel'&&!mov){
       c.save();
       for(const f of fgSnow){
@@ -1029,20 +1140,18 @@ export function mountCourt(container,options={}) {
       c.restore();
     }
 
-    // Large, vibrant virtual joysticks (Move on left, Fan Attack on right) on touch devices
+    // Large, vibrant virtual joysticks on touch devices
     if((coarse||wasTouch)&&!ended){
       const R=stageHeight<430?44:50;
       const defLX=Math.max(R+24,stageWidth*.13), defLY=Math.min(stageHeight-R-14,padBottomEdge-56);
       const defRX=Math.min(stageWidth-R-14,padRightEdge-56), defRY=Math.min(stageHeight-R-14,padBottomEdge-56);
 
-      // 1) Left Move Joystick (Vibrant Cyan-Emerald)
       const lx=touchLeft?.sx??defLX, ly=touchLeft?.sy??defLY, lAct=!!touchLeft;
       c.save();
       c.fillStyle=lAct?'rgba(9,44,50,.62)':'rgba(9,38,44,.44)';
       c.beginPath();c.arc(lx,ly,R,0,tau);c.fill();
       c.strokeStyle=lAct?'#6affea':'rgba(78,242,220,.82)';c.lineWidth=lAct?3.8:3;
       c.beginPath();c.arc(lx,ly,R,0,tau);c.stroke();
-      // 4 directional chevrons
       c.fillStyle=lAct?'rgba(186,255,244,.88)':'rgba(170,250,238,.62)';
       for(let d=0;d<4;d++){
         const a=d*Math.PI/2, cr=R-10;
@@ -1061,7 +1170,6 @@ export function mountCourt(container,options={}) {
       c.font='900 11px Headline, Vietnam, sans-serif';c.fillText('BƯỚC',lkx,lky+.5);
       c.restore();
 
-      // 2) Right Fan Attack Pad (Vibrant Fiery Gold-Coral)
       const rx=touchRight?.sx??defRX, ry=touchRight?.sy??defRY, rAct=!!touchRight;
       const chg=clamp((online&&predMe?predMe.charge:meRaw?.charge)||0,0,1);
       c.save();
@@ -1069,7 +1177,6 @@ export function mountCourt(container,options={}) {
       c.beginPath();c.arc(rx,ry,R+2,0,tau);c.fill();
       c.strokeStyle=rAct?'#ffd96b':'rgba(255,186,78,.88)';c.lineWidth=rAct?4:3.2;
       c.beginPath();c.arc(rx,ry,R+2,0,tau);c.stroke();
-      // Live circular charge arc around attack pad
       if(chg>.02){
         c.strokeStyle=chg>.85?'#fff294':'#ff6a38';c.lineWidth=5.5;
         c.beginPath();c.arc(rx,ry,R+6,-Math.PI/2,-Math.PI/2+tau*chg);c.stroke();
@@ -1158,49 +1265,25 @@ export function mountCourt(container,options={}) {
         if(!netWait&&!paused&&predMe&&state.players[localSeat]){
           const srvMe=state.players[localSeat];
           const carrying=state.ball.heldBy===localSeat||(state.extraBalls||[]).some(b=>b.heldBy===localSeat);
-          let mx=clamp(inp.mx,-1,1),my=clamp(inp.my,-1,1);
-          const mlen=Math.hypot(mx,my);if(mlen>1){mx/=mlen;my/=mlen;}
-          predMe.dash=Math.max(0,(predMe.dash||0)-dt);
-          predMe.dashCd=Math.max(0,(predMe.dashCd||0)-dt);
-          predMe.frozen=Math.max(0,(predMe.frozen||0)-dt);
-          predMe.boostTimer=Math.max(0,(predMe.boostTimer||0)-dt);
-          predMe.wideTimer=Math.max(0,(predMe.wideTimer||0)-dt);
-          predMe.swing=Math.max(0,(predMe.swing||0)-dt*4.4);
-          if(inp.dash&&predMe.dashCd<=0&&!carrying&&state.phase==='play'){
-            let dx=mx,dy=my;const dl=Math.hypot(dx,dy);
-            if(dl>.1){dx/=dl;dy/=dl;}else{const vl=Math.hypot(predMe.vx,predMe.vy);if(vl>40){dx=predMe.vx/vl;dy=predMe.vy/vl;}else{dx=side?-1:1;dy=0;}}
-            predMe.dash=.14;predMe.dashCd=1.35*(Array.isArray(predMe.buffs)&&predMe.buffs.includes('fastDash')?.65:1);
-            predMe.dashX=dx;predMe.dashY=dy;
-          }
-          if(predMe.dash>0){const fm=predMe.frozen>0?.65:1;predMe.vx=predMe.dashX*740*fm;predMe.vy=predMe.dashY*740*fm;}
-          else{
-            const bSpd=Array.isArray(predMe.buffs)&&predMe.buffs.includes('fastDash')?1.14:1;
-            const bm=predMe.boostTimer>0?1.28:1, fm=predMe.frozen>0?.55:1;
-            const spd=330*bSpd*bm*fm*(predMe.holding||carrying?.58:1);
-            const sm=Math.min(1,dt*19);
-            predMe.vx+=(mx*spd-predMe.vx)*sm;predMe.vy+=(my*spd-predMe.vy)*sm;
-          }
-          const minX=side?W/2+16:24,maxX=side?W-24:W/2-16;
-          predMe.x=clamp(predMe.x+predMe.vx*dt,minX,maxX);
-          predMe.y=clamp(predMe.y+predMe.vy*dt,24,H-24);
-          if(Math.hypot(inp.aimX,inp.aimY)>.04){
-            const fc=side?-1:1,ang=clamp(Math.atan2(inp.aimY,inp.aimX*fc),-1.32,1.32);
-            predMe.aimX=Math.cos(ang)*fc;predMe.aimY=Math.sin(ang);
-          }
-          if(inp.hold&&(srvMe.cooldown||0)<=0)predMe.charge=Math.min(1,(predMe.charge||0)+dt*1.25);
+          stepPredPlayer(predMe,inp,dt,carrying,state.phase,side);
+          if(inp.hold&&(srvMe.cooldown||0)<=0)predMe.charge=Math.min(1,(predMe.charge||0)+dt*1.28);
           else if(inp.tap||inp.feint){predMe.charge=0;predMe.swing=1;}
           else predMe.charge=lerp(predMe.charge||0,srvMe.charge||0,Math.min(1,dt*16));
-          predMe.x=lerp(predMe.x,srvMe.x,Math.min(1,dt*4.5));
-          predMe.y=lerp(predMe.y,srvMe.y,Math.min(1,dt*4.5));
         }
         networkDue-=dt;minSendDue=Math.max(0,minSendDue-dt);
-        const moved=Math.hypot(inp.mx-sentMx,inp.my-sentMy)>.05||Math.hypot(inp.aimX-sentAimX,inp.aimY-sentAimY)>.06;
+        const moving=Math.hypot(inp.mx,inp.my)>.04;
+        const moved=Math.hypot(inp.mx-sentMx,inp.my-sentMy)>.035||Math.hypot(inp.aimX-sentAimX,inp.aimY-sentAimY)>.045;
         const urgent=sentHold!==inp.hold||inp.tap||inp.dash||inp.feint||inp.ult||inp.pick!==undefined;
-        if(!netWait&&(urgent||(moved&&minSendDue<=0)||networkDue<=0)){
-          options.network?.sendInput?.({...inp});
+        if(!netWait&&(urgent||((moving||moved)&&minSendDue<=0)||networkDue<=0)){
+          const snapIn={...inp};
+          const seq=options.network?.sendInput?.(snapIn);
+          if(Number.isInteger(seq)){
+            pendingInputs.push({seq,dt:Math.max(1/120,Math.min(.04,dt||1/60)),mx:snapIn.mx,my:snapIn.my,aimX:snapIn.aimX,aimY:snapIn.aimY,dash:snapIn.dash});
+            if(pendingInputs.length>48)pendingInputs.shift();
+          }
           inp.tap=false;inp.dash=false;inp.feint=false;inp.ult=false;inp.pick=undefined;
           sentHold=inp.hold;sentMx=inp.mx;sentMy=inp.my;sentAimX=inp.aimX;sentAimY=inp.aimY;
-          minSendDue=1/60;networkDue=1/20;
+          minSendDue=1/60;networkDue=1/30;
         }
       }else if(!paused){
         if(hitStop>0){
@@ -1217,7 +1300,24 @@ export function mountCourt(container,options={}) {
           }
         }
       }
-      if(!paused&&!netWait){eventEffects();sound.beat(now,state.lastLight||state.golden||state.remaining<10,state.rally||0)}
+      if(!paused&&!netWait){
+        eventEffects();
+        const remSec=state.lastLight?state.finalRemaining:state.remaining;
+        if(!tutorial&&!state.golden&&(state.phase==='play'||state.phase==='serve')){
+          const secInt=Math.ceil(Math.max(0,remSec));
+          if(secInt>12){lastCountdownSec=99;urgentPlayed=false;}
+          else if(secInt<=10&&secInt>=1&&secInt<lastCountdownSec){
+            if(!urgentPlayed&&secInt===10){
+              urgentPlayed=true;
+              sound.fx('urgent');
+              spawnPopup(W/2,H/2-58,'10 GIÂY CUỐI!','#ffcf5c',26);
+            }
+            sound.fx('countdown',secInt);
+            lastCountdownSec=secInt;
+          }
+        }
+        sound.beat(now,state.lastLight||state.golden||remSec<=15,state.rally||0,remSec,!!state.golden,!!state.lastLight);
+      }
       if(!tutorial&&state.phase==='finished')finish();
     }
     displayDelta=dt;displayTime=now;

@@ -19,6 +19,12 @@ export const items = [
   {id:'giap-rong',name:'Chiến giáp Kim Long',slot:'coat',style:'rong',color:'#c98c24',accent:'#c9332b',rarity:'legend',desc:'Giáp vảy rồng vàng óng và áo choàng đỏ',price:145},
   {id:'ho-ly',name:'Y phục Cửu Vĩ',slot:'coat',style:'holy',color:'#f5efe6',accent:'#d44337',rarity:'legend',desc:'Lễ phục linh hồ trắng đỏ kèm 3 đuôi cáo',price:165},
   {id:'dao',name:'Áo cánh đào',slot:'coat',style:'dao',color:'#d65e88',accent:'#ffdce8',rarity:'epic',desc:'Áo dài sắc đào thướt tha dải lụa xuân',price:0,level:3},
+  // 5 Skin Chí Tôn (supreme) — cực phẩm tối thượng, hiệu ứng riêng biệt & hào quang thánh cổ
+  {id:'supreme-thien-de',name:'Ngọc Hoàng Thiên Đế',slot:'coat',style:'supreme_emperor',color:'#f5c242',accent:'#42f5d4',rarity:'supreme',desc:'Hoàng bào Cửu Long, mão 9 ngọc lơ lửng, luân bàn Bát Quái & nhát quạt Thiên Lôi Kim Quang',price:580},
+  {id:'supreme-lac-long',name:'Lạc Long Quân Chí Tôn',slot:'coat',style:'supreme_laclong',color:'#1b89b8',accent:'#ffe066',rarity:'supreme',desc:'Long giáp Hải Vương, Thủy Long uốn lượn hộ thể, trống đồng hào quang & sóng thần khi lướt',price:600},
+  {id:'supreme-au-co',name:'Âu Cơ Tiên Mẫu',slot:'coat',style:'supreme_auco',color:'#fff0f7',accent:'#ffd066',rarity:'supreme',desc:'Tiên y cánh hạc phượng khổng lồ, đài sen ngũ sắc xoay vòng & dải lụa ánh sao trời',price:600},
+  {id:'supreme-tinh-ha',name:'Chúa Tể Tinh Hà',slot:'coat',style:'supreme_cosmos',color:'#20184a',accent:'#6ef2ff',rarity:'supreme',desc:'Áo choàng vũ trụ tinh vân, hố đen vương miện, quỹ đạo hành tinh kép & nhát chém sao băng',price:650},
+  {id:'supreme-vo-cuc',name:'Hồng Mông Vô Cực',slot:'coat',style:'supreme_voidgold',color:'#1c1824',accent:'#ffcf5c',rarity:'supreme',desc:'Thánh bào Hắc Kim, đại vòng Thái Cực xoay chuyển, song kiếm linh khí & tàn ảnh hư không',price:680},
   // 10 Skin Tuyệt Sắc (mythic) — tạo hình nhân vật mới + hiệu ứng động siêu cấp
   {id:'mythic-phuong-hoang',name:'Phượng Hoàng Lửa',slot:'coat',style:'mythic_phoenix',color:'#e84528',accent:'#ffe169',rarity:'mythic',desc:'Chibi Phượng Hoàng cánh lửa vỗ rực rỡ & tàn tro vàng xoay quanh',price:240},
   {id:'mythic-bach-ho',name:'Bạch Hổ Tinh Quân',slot:'coat',style:'mythic_tiger',color:'#f2f7ff',accent:'#48d5ff',rarity:'mythic',desc:'Chibi Bạch Hổ bờm sấm cùng cầu lôi điện lam xoay quỹ đạo',price:240},
@@ -72,8 +78,84 @@ export const items = [
   {id:'hao-quang-rong',name:'Long Khí Kim Hoàng',slot:'aura',style:'rong',color:'#ffd55a',accent:'#52f0d8',rarity:'legend',desc:'Vòng mây rồng hoàng kim tỏa sáng',price:0,level:5},
 ];
 
+export const VIP_SHOWCASE = Object.freeze({
+  username: 'vip_chiton',
+  name: 'Chí Tôn Trải Nghiệm',
+  defaultPassword: process.env.VIP_DEMO_PASS || 'QuatMoVip2026',
+  outfit: { coat: 'supreme-thien-de', fan: 'phong-than', hat: 'sung-rong', aura: 'hao-quang-rong' },
+});
+
 const starterItems = items.filter(i => !i.price && !i.level);
-const formatUser = u => u ? { ...u, guest: !u.username, level: 1 + Math.floor(u.xp / 100) } : null;
+const formatUser = u => u ? { ...u, spins: Number(u.spins || 0), guest: !u.username, level: 1 + Math.floor(u.xp / 100) } : null;
+
+const WHEEL_RARITY_WEIGHT = { fine: 26, epic: 38, legend: 21, mythic: 11, supreme: 4 };
+const JACKPOT_BONUS = 120;
+const JACKPOT_SLICE = { id: 'jackpot-coins', name: '+120 Xu Vàng', slot: 'bonus', style: 'jackpot', color: '#f5c242', accent: '#fff4c2', rarity: 'supreme', desc: 'Bạn đã sở hữu toàn bộ kho đồ! Tặng 120 Xu Hoàng Kim.' };
+
+function pickWheelReward(ownedIds) {
+  const owned = new Set(ownedIds || []);
+  const unownedCoats = items.filter(i => i.slot === 'coat' && (i.price > 0 || i.level > 0) && !owned.has(i.id));
+  const pool = unownedCoats.length ? unownedCoats : items.filter(i => (i.price > 0 || i.level > 0) && !owned.has(i.id));
+
+  let wonItem = null;
+  let duplicateBonus = 0;
+  if (pool.length) {
+    const byRarity = new Map();
+    for (const it of pool) {
+      const r = it.rarity || 'epic';
+      if (!byRarity.has(r)) byRarity.set(r, []);
+      byRarity.get(r).push(it);
+    }
+    let totalW = 0;
+    const buckets = [];
+    for (const [r, list] of byRarity) {
+      const w = WHEEL_RARITY_WEIGHT[r] || 15;
+      totalW += w;
+      buckets.push([w, list]);
+    }
+    let roll = Math.random() * totalW;
+    let chosenList = buckets[0][1];
+    for (const [w, list] of buckets) {
+      roll -= w;
+      if (roll <= 0) { chosenList = list; break; }
+    }
+    wonItem = chosenList[Math.floor(Math.random() * chosenList.length)];
+  } else {
+    duplicateBonus = JACKPOT_BONUS;
+  }
+
+  // Build 8 exciting visual slices for the spinning wheel
+  const targetSlice = wonItem || JACKPOT_SLICE;
+  const decoys = [];
+  const used = new Set([targetSlice.id]);
+  const pickFrom = list => {
+    const cands = list.filter(x => !used.has(x.id));
+    if (!cands.length) return null;
+    const it = cands[Math.floor(Math.random() * cands.length)];
+    used.add(it.id);
+    return it;
+  };
+  const coatPool = items.filter(i => i.slot === 'coat' && i.price > 0);
+  // Guarantee at least one Chí Tôn, one Tuyệt Sắc, one Truyền Thuyết on the wheel for drama
+  for (const r of ['supreme', 'mythic', 'legend', 'epic', 'mythic', 'legend', 'epic']) {
+    if (decoys.length >= 7) break;
+    const picked = pickFrom(coatPool.filter(i => i.rarity === r)) || pickFrom(coatPool);
+    if (picked) decoys.push(picked);
+  }
+  while (decoys.length < 7) {
+    const picked = pickFrom(items);
+    if (!picked) break;
+    decoys.push(picked);
+  }
+  const winIndex = Math.floor(Math.random() * 8);
+  const wheelItems = [];
+  let di = 0;
+  for (let i = 0; i < 8; i++) {
+    const it = i === winIndex ? targetSlice : decoys[di++];
+    wheelItems.push({ id: it.id, name: it.name, slot: it.slot, style: it.style, color: it.color, accent: it.accent, rarity: it.rarity, desc: it.desc });
+  }
+  return { item: wonItem, duplicateBonus, winIndex, wheelItems };
+}
 
 function validateBotPayload(id, b) {
   if (b.owner !== id) fail('Phiên người chơi đã thay đổi.', 409);
@@ -103,7 +185,7 @@ export function openStore(file) {
   mkdirSync(dirname(file), {recursive:true});
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
-    CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT NOT NULL, username TEXT UNIQUE, secret TEXT, coins INTEGER NOT NULL DEFAULT 55 CHECK(coins>=0), xp INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT NOT NULL, username TEXT UNIQUE, secret TEXT, coins INTEGER NOT NULL DEFAULT 55 CHECK(coins>=0), xp INTEGER NOT NULL DEFAULT 0, spins INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users, expires INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS inventory(user_id TEXT REFERENCES users,item_id TEXT, PRIMARY KEY(user_id,item_id));
     CREATE TABLE IF NOT EXISTS outfits(user_id TEXT REFERENCES users,slot TEXT,item_id TEXT, PRIMARY KEY(user_id,slot));
@@ -113,12 +195,14 @@ export function openStore(file) {
     CREATE TABLE IF NOT EXISTS bot_history(user_id TEXT REFERENCES users,local_id TEXT,map TEXT,scored INTEGER,against INTEGER,won INTEGER,played_at TEXT,PRIMARY KEY(user_id,local_id));
     CREATE TABLE IF NOT EXISTS daily_claims(user_id TEXT REFERENCES users,claim_key TEXT,PRIMARY KEY(user_id,claim_key));
   `);
+  const cols = db.prepare('PRAGMA table_info(users)').all();
+  if (!cols.some(c => c.name === 'spins')) db.exec('ALTER TABLE users ADD COLUMN spins INTEGER NOT NULL DEFAULT 0');
   db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
   const get=(sql,...args)=>db.prepare(sql).get(...args);
   const run=(sql,...args)=>db.prepare(sql).run(...args);
   const all=(sql,...args)=>db.prepare(sql).all(...args);
   function atomic(fn) {db.exec('BEGIN IMMEDIATE');try {const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
-  function user(id) {return formatUser(get('SELECT id,name,username,coins,xp FROM users WHERE id=?',id));}
+  function user(id) {return formatUser(get('SELECT id,name,username,coins,xp,spins FROM users WHERE id=?',id));}
   function guest(name) {
     const id=randomUUID();atomic(()=>{
       run('INSERT INTO users(id,name) VALUES(?,?)',id,name);
@@ -159,10 +243,10 @@ export function openStore(file) {
   function finish(id,state,players,reason,rules){
     atomic(()=>{if(!run('INSERT OR IGNORE INTO matches VALUES(?,?,?,?,?)',id,state.mapId,rules,new Date().toISOString(),reason).changes)return;
       players.forEach((p,i)=>{
-        const team=i%2, won=state.winner===team, regular=reason==='goal', coins=regular?(won?18:6):0, xp=regular?(won?40:18):0;
+        const team=i%2, won=state.winner===team, regular=reason==='goal', coins=regular?(won?18:6):0, xp=regular?(won?40:18):0, spinAdd=regular?1:0;
         const opps=players.filter((_,j)=>j%2!==team).map(x=>x.name).join(' & ')||'Đối thủ';
         run('INSERT INTO results VALUES(?,?,?,?,?,?,?,?)',id,p.id,opps,state.score[team],state.score[1-team],+won,coins,xp);
-        run('UPDATE users SET coins=coins+?,xp=xp+? WHERE id=?',coins,xp,p.id);
+        run('UPDATE users SET coins=coins+?,xp=xp+?,spins=spins+? WHERE id=?',coins,xp,spinAdd,p.id);
         for(const it of items.filter(it=>it.level&&it.level<=user(p.id).level))run('INSERT OR IGNORE INTO inventory VALUES(?,?)',p.id,it.id);
       });
     });
@@ -172,12 +256,45 @@ export function openStore(file) {
     const res=run('INSERT OR IGNORE INTO bot_history VALUES(?,?,?,?,?,?,?)',id,b.localId,b.mapId,b.score[0],b.score[1],+(b.winner===0),iso);
     if(res.changes){
       const rw=storyReward(b);
-      if(rw.coins||rw.xp){
-        run('UPDATE users SET coins=coins+?,xp=xp+? WHERE id=?',rw.coins,rw.xp,id);
+      run('UPDATE users SET coins=coins+?,xp=xp+?,spins=spins+1 WHERE id=?',rw.coins,rw.xp,id);
+      if(rw.xp){
         const cur=user(id);
         for(const it of items.filter(it=>it.level&&cur&&it.level<=cur.level))run('INSERT OR IGNORE INTO inventory VALUES(?,?)',id,it.id);
       }
     }
+  }
+  function spinWheel(id){
+    const outcome=atomic(()=>{
+      if(!run('UPDATE users SET spins=spins-1 WHERE id=? AND spins>=1',id).changes)fail('Bạn chưa có lượt quay! Hãy đấu xong 1 ván để nhận lượt quay miễn phí.',400);
+      const owned=all('SELECT item_id FROM inventory WHERE user_id=?',id).map(r=>r.item_id);
+      const pick=pickWheelReward(owned);
+      if(pick.item){
+        run('INSERT OR IGNORE INTO inventory VALUES(?,?)',id,pick.item.id);
+      }else if(pick.duplicateBonus){
+        run('UPDATE users SET coins=coins+? WHERE id=?',pick.duplicateBonus,id);
+      }
+      return pick;
+    });
+    return { ...outcome, profile: profile(id) };
+  }
+  async function ensureShowcaseAccount(){
+    const existing=get('SELECT id,coins,spins FROM users WHERE username=?',VIP_SHOWCASE.username);
+    if(!existing){
+      const id=randomUUID(), salt=randomBytes(16).toString('hex'), key=await derive(VIP_SHOWCASE.defaultPassword,salt,64);
+      atomic(()=>{
+        run('INSERT INTO users(id,name,username,secret,coins,xp,spins) VALUES(?,?,?,?,?,?,?)',id,VIP_SHOWCASE.name,VIP_SHOWCASE.username,salt+'.'+key.toString('hex'),9999,9999,15);
+        for(const it of items)run('INSERT OR IGNORE INTO inventory VALUES(?,?)',id,it.id);
+        for(const [slot,itemId] of Object.entries(VIP_SHOWCASE.outfit))run('INSERT OR REPLACE INTO outfits VALUES(?,?,?)',id,slot,itemId);
+      });
+      return id;
+    }
+    atomic(()=>{
+      for(const it of items)run('INSERT OR IGNORE INTO inventory VALUES(?,?)',existing.id,it.id);
+      if(existing.coins<9999||existing.spins<10){
+        run('UPDATE users SET coins=MAX(coins,9999),spins=MAX(spins,10) WHERE id=?',existing.id);
+      }
+    });
+    return existing.id;
   }
   function claimQuest(id,questId){
     const q=DAILY_QUESTS.find(x=>x.id===questId);
@@ -192,7 +309,7 @@ export function openStore(file) {
   }
   function history(id){return all(`SELECT m.id,m.map as mapId,m.finished as playedAt,m.reason,r.opponent,r.scored,r.against,r.won,r.coins,r.xp,'online' as mode FROM results r JOIN matches m ON m.id=r.match_id WHERE r.user_id=?
     UNION ALL SELECT local_id,map,played_at,'practice','Máy',scored,against,won,0,0,'bot' FROM bot_history WHERE user_id=? ORDER BY playedAt DESC LIMIT 60`,id,id);}
-  return {kind:'sqlite',db,close:()=>db.close(),user,guest,profile,register,login,session,fromToken,revoke,shop,finish,botResult,claimQuest,history};
+  return {kind:'sqlite',db,close:()=>db.close(),user,guest,profile,register,login,session,fromToken,revoke,shop,finish,botResult,spinWheel,ensureShowcaseAccount,claimQuest,history};
 }
 
 export async function openPostgresStore(connectionString, opts = {}) {
@@ -212,7 +329,8 @@ export async function openPostgresStore(connectionString, opts = {}) {
       username TEXT UNIQUE,
       secret TEXT,
       coins INTEGER NOT NULL DEFAULT 55 CHECK(coins>=0),
-      xp INTEGER NOT NULL DEFAULT 0
+      xp INTEGER NOT NULL DEFAULT 0,
+      spins INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS sessions(
       token TEXT PRIMARY KEY,
@@ -265,6 +383,7 @@ export async function openPostgresStore(connectionString, opts = {}) {
       PRIMARY KEY(user_id, claim_key)
     );
   `);
+  await pool.query('ALTER TABLE users ADD COLUMN IF NOT EXISTS spins INTEGER NOT NULL DEFAULT 0');
   await pool.query('DELETE FROM sessions WHERE expires < $1', [Date.now()]);
 
   async function atomic(fn) {
@@ -283,7 +402,7 @@ export async function openPostgresStore(connectionString, opts = {}) {
   }
 
   const getUser = async (q, id) => {
-    const { rows } = await q.query('SELECT id,name,username,coins,xp FROM users WHERE id=$1', [id]);
+    const { rows } = await q.query('SELECT id,name,username,coins,xp,spins FROM users WHERE id=$1', [id]);
     return formatUser(rows[0]);
   };
   const user = id => getUser(pool, id);
@@ -401,12 +520,13 @@ export async function openPostgresStore(connectionString, opts = {}) {
         const team = i % 2, won = state.winner === team, regular = reason === 'goal';
         const coins = regular ? (won ? 18 : 6) : 0;
         const xp = regular ? (won ? 40 : 18) : 0;
+        const spinAdd = regular ? 1 : 0;
         const opps = players.filter((_, j) => j % 2 !== team).map(x => x.name).join(' & ') || 'Đối thủ';
         await c.query(
           'INSERT INTO results(match_id,user_id,opponent,scored,against,won,coins,xp) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING',
           [id, p.id, opps, state.score[team], state.score[1 - team], +won, coins, xp]
         );
-        await c.query('UPDATE users SET coins=coins+$1,xp=xp+$2 WHERE id=$3', [coins, xp, p.id]);
+        await c.query('UPDATE users SET coins=coins+$1,xp=xp+$2,spins=spins+$3 WHERE id=$4', [coins, xp, spinAdd, p.id]);
         const cur = await getUser(c, p.id);
         for (const it of items.filter(it => it.level && cur && it.level <= cur.level)) {
           await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [p.id, it.id]);
@@ -423,8 +543,8 @@ export async function openPostgresStore(connectionString, opts = {}) {
     );
     if (ins.rowCount) {
       const rw = storyReward(b);
-      if (rw.coins || rw.xp) {
-        await pool.query('UPDATE users SET coins=coins+$1,xp=xp+$2 WHERE id=$3', [rw.coins, rw.xp, id]);
+      await pool.query('UPDATE users SET coins=coins+$1,xp=xp+$2,spins=spins+1 WHERE id=$3', [rw.coins, rw.xp, id]);
+      if (rw.xp) {
         const cur = await getUser(pool, id);
         for (const it of items.filter(it => it.level && cur && it.level <= cur.level)) {
           await pool.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [id, it.id]);
@@ -432,6 +552,54 @@ export async function openPostgresStore(connectionString, opts = {}) {
       }
     }
   }
+
+  async function spinWheel(id) {
+    const outcome = await atomic(async c => {
+      const dec = await c.query('UPDATE users SET spins=spins-1 WHERE id=$1 AND spins>=1', [id]);
+      if (!dec.rowCount) fail('Bạn chưa có lượt quay! Hãy đấu xong 1 ván để nhận lượt quay miễn phí.', 400);
+      const { rows } = await c.query('SELECT item_id FROM inventory WHERE user_id=$1', [id]);
+      const pick = pickWheelReward(rows.map(r => r.item_id));
+      if (pick.item) {
+        await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [id, pick.item.id]);
+      } else if (pick.duplicateBonus) {
+        await c.query('UPDATE users SET coins=coins+$1 WHERE id=$2', [pick.duplicateBonus, id]);
+      }
+      return pick;
+    });
+    return { ...outcome, profile: await profile(id) };
+  }
+
+  async function ensureShowcaseAccount() {
+    const { rows } = await pool.query('SELECT id,coins,spins FROM users WHERE username=$1', [VIP_SHOWCASE.username]);
+    if (!rows.length) {
+      const id = randomUUID(), salt = randomBytes(16).toString('hex'), key = await derive(VIP_SHOWCASE.defaultPassword, salt, 64);
+      await atomic(async c => {
+        await c.query(
+          'INSERT INTO users(id,name,username,secret,coins,xp,spins) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (username) DO NOTHING',
+          [id, VIP_SHOWCASE.name, VIP_SHOWCASE.username, salt + '.' + key.toString('hex'), 9999, 9999, 15]
+        );
+        const cur = await c.query('SELECT id FROM users WHERE username=$1', [VIP_SHOWCASE.username]);
+        const uid = cur.rows[0]?.id || id;
+        for (const it of items) {
+          await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [uid, it.id]);
+        }
+        for (const [slot, itemId] of Object.entries(VIP_SHOWCASE.outfit)) {
+          await c.query('INSERT INTO outfits(user_id,slot,item_id) VALUES($1,$2,$3) ON CONFLICT (user_id,slot) DO NOTHING', [uid, slot, itemId]);
+        }
+      });
+      return;
+    }
+    const existing = rows[0];
+    await atomic(async c => {
+      for (const it of items) {
+        await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [existing.id, it.id]);
+      }
+      if (existing.coins < 9999 || existing.spins < 10) {
+        await c.query('UPDATE users SET coins=GREATEST(coins,9999),spins=GREATEST(spins,10) WHERE id=$1', [existing.id]);
+      }
+    });
+  }
+
   async function claimQuest(id, questId) {
     const q = DAILY_QUESTS.find(x => x.id === questId);
     if (!q) fail('Nhiệm vụ không tồn tại.');
@@ -458,11 +626,12 @@ export async function openPostgresStore(connectionString, opts = {}) {
     return rows;
   }
 
-  return { kind: 'postgres', pool, close: () => pool.end(), user, guest, profile, register, login, session, fromToken, revoke, shop, finish, botResult, claimQuest, history };
+  return { kind: 'postgres', pool, close: () => pool.end(), user, guest, profile, register, login, session, fromToken, revoke, shop, finish, botResult, spinWheel, ensureShowcaseAccount, claimQuest, history };
 }
 
 export async function createStore({ databaseUrl, dbPath }) {
   const url = String(databaseUrl || '').trim();
-  if (url) return openPostgresStore(url);
-  return openStore(dbPath);
+  const store = url ? await openPostgresStore(url) : openStore(dbPath);
+  await store.ensureShowcaseAccount();
+  return store;
 }

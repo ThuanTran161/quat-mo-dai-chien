@@ -120,6 +120,27 @@ export function makeAudio(mapId,settings={}) {
       case 'buff':
         [0,4,7,12].forEach((n,i)=>tone(440*2**(n/12),.18,.16*v,'sine',i*.055));
         break;
+      case 'urgent':
+        // Dramatic 10-second final stretch warning gong + tension chord
+        tone(146,.32,.34*v,'sine',0,72);
+        tone(440,.20,.20*v,'triangle',0,523);
+        tone(659,.22,.18*v,'triangle',.07,880);
+        tone(880,.26,.16*v,'sine',.14,1046);
+        brush(1600,.22,.16*v,2800,1.4);
+        break;
+      case 'countdown':
+        if(variant<=3){
+          const hi=variant===1?1318:variant===2?1174:1046;
+          tone(hi,.12,.28*v,'triangle',0,hi*1.06);
+          tone(hi*1.5,.11,.14*v,'sine',.03,hi*1.5);
+          tone(210,.12,.24*v,'sine',0,96);
+          brush(2600,.04,.10*v,1300,2.2);
+        }else{
+          const tickF=760+(10-variant)*34;
+          tone(tickF,.06,.18*v,'triangle',0,tickF*.78);
+          brush(2100,.028,.08*v,1100,2.4);
+        }
+        break;
       case 'hit':{
         if(meta?.feint){
           tone(760,.06,.18*v,'triangle',0,460);
@@ -192,9 +213,12 @@ export function makeAudio(mapId,settings={}) {
       }
     }
   }
-  function beat(time,intense,rally=0){
+  function beat(time,intense,rally=0,remaining=90,golden=false,lastLight=false){
     if(!ctx||muted||closed||ctx.state!=='running'||time<nextBeat)return;
-    const stepTime=intense?.36:rally>=6?.46:.58;
+    const critical=golden||lastLight||remaining<=5;
+    const panic=critical||remaining<=10;
+    const hurry=panic||remaining<=20||intense;
+    const stepTime=critical?.22:panic?.27:hurry?.34:rally>=6?.45:.56;
     nextBeat=time+stepTime;
     const melodies={
       noel:[2,4,3,1,0,2,4,3],
@@ -208,19 +232,34 @@ export function makeAudio(mapId,settings={}) {
       rungtre:[0,2,4,3,1,2,4,0],
       cungtrang:[2,4,3,4,1,2,0,3],
     };
-    const mel=melodies[mapId]||melodies.dinh;
+    const urgentMel=[0,2,4,2,3,4,2,4];
+    const mel=panic?urgentMel:(melodies[mapId]||melodies.dinh);
     const bases={noel:293.66,denlong:246.94,phaohoa:277.18,tramsen:220,dinhmay:329.63,nuilua:196,bienngoc:261.63,rungtre:293.66,cungtrang:349.23,dinh:261.63};
-    const base=bases[mapId]||261.63;
+    const transpose=critical?3:panic?2:hurry?1:0;
+    const base=(bases[mapId]||261.63)*2**(transpose/12);
     const f=base*2**(SCALE[mel[note%8]]/12);
-    if(note%8!==5){
-      const wave=['denlong','phaohoa','dinhmay','nuilua','rungtre'].includes(mapId)?'triangle':'sine';
-      tone(f,.22,.068,wave,0,f,musicBus);
-      if(['noel','tramsen','bienngoc','cungtrang'].includes(mapId))tone(f*2,.15,.025,'sine',.015,f*2,musicBus);
+    if(panic||note%8!==5){
+      const wave=panic?'triangle':['denlong','phaohoa','dinhmay','nuilua','rungtre'].includes(mapId)?'triangle':'sine';
+      tone(f,panic?.16:.22,panic?.092:.068,wave,0,f,musicBus);
+      if(panic){
+        tone(f*2,.11,.045,'triangle',.01,f*2,musicBus);
+        if(critical&&note%2===0)tone(f*1.5,.09,.036,'sawtooth',.02,f*1.5,musicBus);
+      }else if(['noel','tramsen','bienngoc','cungtrang'].includes(mapId))tone(f*2,.15,.025,'sine',.015,f*2,musicBus);
       else if(['denlong','phaohoa','dinhmay','rungtre'].includes(mapId))tone(f*1.5,.16,.024,'sine',.03,f*1.49,musicBus);
       else tone(f*2.005,.09,.020,'triangle',0,f*2,musicBus);
     }
-    if(note%4===0)tone(['dinh','phaohoa','dinhmay','nuilua'].includes(mapId)?92:108,.22,intense?.16:.11,'sine',0,56,musicBus);
-    if((intense||rally>=6)&&note%2===1)tone(mapId==='dinh'||mapId==='nuilua'?680:840,.045,.032,'triangle',0,420,musicBus);
+    // Driving war-drum heartbeat bass during final seconds!
+    if(panic?(note%2===0):(note%4===0)){
+      const kickF=['dinh','phaohoa','dinhmay','nuilua'].includes(mapId)?92:108;
+      tone(kickF,panic?.16:.22,critical?.24:panic?.20:hurry?.16:.11,'sine',0,52,musicBus);
+    }
+    if(panic){
+      // Urgent ticking percussion pulse on off-beats
+      if(note%2===1)tone(critical?1180:940,.04,.048,'triangle',0,580,musicBus);
+      if(critical&&note%4===2)tone(1480,.05,.038,'sine',0,980,musicBus);
+    }else if((hurry||rally>=6)&&note%2===1){
+      tone(mapId==='dinh'||mapId==='nuilua'?680:840,.045,.032,'triangle',0,420,musicBus);
+    }
     note++;
   }
   return {

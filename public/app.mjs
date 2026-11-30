@@ -34,14 +34,19 @@ const info={
   cungtrang:{name:'Cung Trăng Đêm Rằm',hint:'Trọng lực Trăng Rằm uốn cong đèn cùng Sao Băng nạp Khí.',badge:'MỚI'}
 };
 const MAP_ORDER=['dinh','noel','denlong','phaohoa','tramsen','dinhmay','nuilua','bienngoc','rungtre','cungtrang'];
-const SLOT_TABS=[['all','Tất cả'],['mythic','Tuyệt sắc ✦'],['coat','Trang phục'],['fan','Quạt'],['hat','Mũ & Đầu'],['aura','Hào quang']];
-const RARITY_LABEL={basic:'Cơ bản',fine:'Tinh xảo',epic:'Sử thi',legend:'Truyền thuyết',mythic:'Tuyệt sắc ✦'};
+const SLOT_TABS=[['all','Tất cả'],['supreme','Chí Tôn ♛'],['mythic','Tuyệt sắc ✦'],['coat','Trang phục'],['fan','Quạt'],['hat','Mũ & Đầu'],['aura','Hào quang']];
+const RARITY_LABEL={basic:'Cơ bản',fine:'Tinh xảo',epic:'Sử thi',legend:'Truyền thuyết',mythic:'Tuyệt sắc ✦',supreme:'Chí Tôn ♛'};
 const DEFAULT_QUESTS=[
   {id:'win2',title:'Thắng 2 trận bất kỳ',target:2,coins:60,xp:30},
   {id:'rally6',title:'Đạt chuỗi chạm (rally) từ 6+',target:1,coins:50,xp:25},
   {id:'ult2',title:'Tung Tuyệt Chiêu 2 lần',target:2,coins:50,xp:25}
 ];
 const SKIN_FALLBACK={
+  'supreme-thien-de':{style:'supreme_emperor',color:'#1c1428',accent:'#ffd95e'},
+  'supreme-lac-long':{style:'supreme_laclong',color:'#0f4c5c',accent:'#5ef2ff'},
+  'supreme-au-co':{style:'supreme_auco',color:'#8f1d2c',accent:'#ffd966'},
+  'supreme-tinh-ha':{style:'supreme_cosmos',color:'#141236',accent:'#96f2ff'},
+  'supreme-vo-cuc':{style:'supreme_voidgold',color:'#121018',accent:'#ffb830'},
   lac:{style:'hoi',color:'#bf5538',accent:'#f7d07a'},
   ngoc:{style:'ngoc',color:'#238f84',accent:'#b7f2e4'},
   may:{style:'may',color:'#6f569c',accent:'#e4d2ff'},
@@ -109,15 +114,26 @@ const defaultBotCfg=()=>({
 let botCfg={...defaultBotCfg(),...saved('botCfg',{})};
 let mapId=saved('map','dinh');if(!info[mapId])mapId='dinh';
 let profile=saved('profile',{items:[],user:null,equipped:{},inventory:[]}),page='home',room=null,court=null,playing=false,toastTimer,profileLive=false,previewFrame=0,bossPreviewFrame=0;
+let wheelAnimFrame=0,wheelPreviewFrame=0,wheelSpinning=false,pendingWheelProfile=null,wheelAudio=null;
 let closetTab='all',closetPreview=null;
 const game=$('#game'),accountButton=$('#accountButton');
 function toast(s){$('#toast').textContent=s;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').textContent='',3100);}
 const portable=document.body.classList.contains('portable');
 async function api(path,data){if(portable)throw Error('Đang dùng bản chơi offline.');const res=await fetch('/api/'+path,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),cache:'no-store'});const v=await res.json().catch(()=>({}));if(!res.ok)throw Error(v.error||'Yêu cầu chưa thành công.');return v;}
-function setProfile(p){profile=p;profileLive=true;save('profile',p);header();}
+function refreshSpinBadges(){
+  const sp=profile.user?.spins||0;
+  document.querySelectorAll('[data-spin-btn]').forEach(el=>{
+    if(el.dataset.spinBtn==='home')el.textContent='🎡 Vòng quay'+(sp>0?' ('+sp+')':'');
+    else el.textContent='🎡 Quay skin'+(sp>0?' ('+sp+' lượt)':'');
+  });
+  const tk=$('#wheelTicketCount');
+  if(tk)tk.textContent='🎟️ '+sp+' lượt quay';
+}
+function setProfile(p){profile=p;profileLive=true;save('profile',p);header();refreshSpinBadges();}
 function header(){accountButton.innerHTML=icon('user')+esc(profile.user?.name||'Tài khoản');$('#balance').innerHTML='<span class="gold">'+icon('coin')+'</span>'+esc(profile.user?.coins??0)+' xu';document.querySelectorAll('nav [data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));}
-function modal(html){cancelAnimationFrame(bossPreviewFrame);content.innerHTML=html;if(!dlg.open)dlg.showModal();}
-function closeModal(){cancelAnimationFrame(bossPreviewFrame);if(dlg.open)dlg.close();}
+function stopModalLoops(){cancelAnimationFrame(bossPreviewFrame);cancelAnimationFrame(wheelAnimFrame);cancelAnimationFrame(wheelPreviewFrame);wheelSpinning=false;if(pendingWheelProfile){const p=pendingWheelProfile;pendingWheelProfile=null;setProfile(p);}}
+function modal(html){stopModalLoops();content.innerHTML=html;if(!dlg.open)dlg.showModal();}
+function closeModal(){stopModalLoops();if(dlg.open)dlg.close();}
 $('.x').onclick=closeModal;dlg.onclick=e=>{if(e.target===dlg&&e.clientX>0){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();}};
 function btn(label,act,cl='action',extra=''){return '<button class="'+cl+'" data-act="'+act+'"'+extra+'>'+label+'</button>';}
 function ultName(id){return ULTS.find(u=>u.id===id)?.short||'Ba Tiêu';}
@@ -190,7 +206,8 @@ function home(){
   const dq=getDailyProg();
   const serverClaims=new Set(profile.dailyClaims||[]);
   const quests=profile.dailyQuests||DEFAULT_QUESTS;
-  const questHtml=portable?'':`<div class="section-heading"><span class="motif">${icon('star',true)}</span><h2>Nhiệm vụ hôm nay</h2><span class="rule"></span><small>Tích xu đổi Skin Tuyệt Sắc ✦</small></div>
+  const spins=profile.user?.spins||0;
+  const questHtml=portable?'':`<div class="section-heading"><span class="motif">${icon('star',true)}</span><h2>Nhiệm vụ hôm nay</h2><span class="rule"></span><small>Tích xu đổi Skin Chí Tôn ♛</small></div>
   <div class="quest-strip">${quests.map(q=>{
     const val=Math.min(q.target,dq[q.id]||0);
     const claimed=serverClaims.has(q.id)||dq.claimed.includes(q.id);
@@ -199,7 +216,7 @@ function home(){
     const right=claimed?'<span class="quest-pill">Đã nhận ✓</span>':ready?`<button class="quest-btn" data-quest="${q.id}">Nhận +${q.coins} xu</button>`:`<span class="quest-pill">${val}/${q.target}</span>`;
     return `<div class="quest-card ${cls}"><div><strong>${esc(q.title)}</strong><small>Thưởng +${q.coins} xu · +${q.xp} XP</small></div>${right}</div>`;
   }).join('')}</div>`;
-  view.innerHTML=`<section class="hero"><div class="hero-art" role="img" aria-label="Lân đỏ múa quạt bên ngôi sao giấy trong tranh khắc lễ hội"></div><div class="hero-copy"><span class="mode-tag">${icon('sparkle',true)} 10 SÂN HỘI · 53 SKIN TUYỆT SẮC · 5 TUYỆT CHIÊU · LINH PHÙ</span><h1>QUẠT MO<span>ĐẠI CHIẾN</span></h1><p>Nhặt Linh Phù trên sân, dựng Khiên Trấn Gôn, tung 5 Tuyệt Chiêu Ngũ Hành.<br>Chinh phục 10 sân hội, 10 chương Cốt Truyện và bộ sưu tập Chibi Tuyệt Sắc!</p><div class="action-row">${btn(icon('play')+' Đấu máy','bot','action red')}${btn(icon('trophy')+' Cốt truyện'+(cleared>0?' · '+cleared+'/'+totalCh:''),'arcade','action amber')}${btn(icon('people')+' Đấu bạn bè','friends')}</div></div></section>
+  view.innerHTML=`<section class="hero"><div class="hero-art" role="img" aria-label="Lân đỏ múa quạt bên ngôi sao giấy trong tranh khắc lễ hội"></div><div class="hero-copy"><span class="mode-tag">${icon('sparkle',true)} 10 SÂN HỘI · 58 SKIN CHÍ TÔN ♛ · VÒNG QUAY SKIN MIỄN PHÍ</span><h1>QUẠT MO<span>ĐẠI CHIẾN</span></h1><p>Nhặt Linh Phù trên sân, dựng Khiên Trấn Gôn, tung 5 Tuyệt Chiêu Ngũ Hành.<br>Chơi mỗi ván nhận ngay +1 lượt Vòng Quay Skin — săn 5 bộ Chí Tôn độc bản!</p><div class="action-row">${btn(icon('play')+' Đấu máy','bot','action red')}${btn(icon('trophy')+' Cốt truyện'+(cleared>0?' · '+cleared+'/'+totalCh:''),'arcade','action amber')}${btn(icon('people')+' Đấu bạn bè','friends')}${portable?'':btn('🎡 Vòng quay'+(spins>0?' ('+spins+')':''),'wheel','action gold',' data-spin-btn="home"')}</div></div></section>
   ${questHtml}
   <div class="section-heading"><span class="motif">${icon('sparkle',true)}</span><h2>Chọn sân đấu (${MAP_ORDER.length} sân)</h2><span class="rule"></span>${btn(icon('learn')+' Học chiêu','tutorial','link')}</div><div class="map-grid">${MAP_ORDER.map(id=>'<button class="map '+(id===mapId?'sel':'')+'" data-map="'+id+'" aria-pressed="'+(id===mapId)+'">'+(info[id].badge?'<span class="map-badge">'+info[id].badge+'</span>':'')+'<span class="mark">'+icon('check')+'</span><div class="map-art" style="background-image:url(/map-'+id+'.jpg)"></div><div class="map-text"><span class="map-title">'+info[id].name+'</span><small>'+info[id].hint+'</small></div></button>').join('')}</div>`;
 }
@@ -219,7 +236,7 @@ function syncPractice(){
 }
 async function recordPractice(r){
   if(r.mode!=='bot')return;
-  if(!portable&&!profile.user&&r.storyStage&&r.winner===0){
+  if(!portable&&!profile.user){
     try{setProfile(await api('guest',{name:saved('name','Tay quạt')}));}catch{}
   }
   const bytes=crypto.getRandomValues(new Uint8Array(16)),hex=Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');
@@ -247,8 +264,11 @@ function launch(mode,opts={}){
     onFinish:r=>{
       unmount();
       if(mode==='online'&&room?.room)roomView(room.room,room.seat);else home();
+      if(!portable&&mode==='online')api('me').then(setProfile).catch(()=>{});
       const team=(opts.side??0)%2;
       const won=r.winner===team;
+      const sp=profile.user?.spins||0;
+      const wheelBtn=portable?'':btn('🎡 Quay skin'+(sp>0?' ('+sp+' lượt)':' (+1 lượt)'),'wheel','action gold',' data-spin-btn="result"');
       const st=r.stats?`<div class="stat-chips"><span class="stat-chip">Chuỗi dài nhất: ${r.stats.maxRally||0}</span><span class="stat-chip">Đón gọn: ${r.stats.catches?.[team]||0}</span><span class="stat-chip">Quạt mạnh: ${r.stats.powerHits?.[team]||0}</span><span class="stat-chip">Tuyệt chiêu: ${r.stats.ults?.[team]||0}</span>${r.stats.feints?.[team]?`<span class="stat-chip">Bỏ nhỏ: ${r.stats.feints[team]}</span>`:''}${r.stats.maxSpeed?`<span class="stat-chip">Tốc độ đỉnh: ${r.stats.maxSpeed}</span>`:''}</div>`:'';
       if(storyIdx!==null){
         const ch=STORY_CHAPTERS[storyIdx];
@@ -266,14 +286,15 @@ function launch(mode,opts={}){
         const champ=won&&storyIdx===STORY_CHAPTERS.length-1;
         const heading=champ?'Chí Tôn Quạt Mo!':won?'Hoàn thành Chương '+ch.stage+'/'+STORY_CHAPTERS.length+'!':'Chưa vượt qua Chương '+ch.stage;
         const quote=won?`<div class="story-quote">“${esc(ch.victory)}”</div>`:`<p>${esc(ch.name)} vẫn đang giữ Mảnh Gió tại ${esc(info[r.mapId].name)}. Hãy thử lại nhé!</p>`;
-        const rewards=won?`<div class="reward-chips"><span class="reward-chip">+${ch.rewardCoins} xu · +45 XP</span><span class="reward-chip ${missionDone?'ok':''}">${missionDone?'✓ Nhiệm vụ phụ (+'+ch.mission.bonusCoins+' xu)':'Chưa đạt: '+esc(ch.mission.text)}</span></div>`:'';
+        const rewards=`<div class="reward-chips">${won?`<span class="reward-chip">+${ch.rewardCoins} xu · +45 XP</span><span class="reward-chip ${missionDone?'ok':''}">${missionDone?'✓ Nhiệm vụ phụ (+'+ch.mission.bonusCoins+' xu)':'Chưa đạt: '+esc(ch.mission.text)}</span>`:''}${portable?'':'<span class="reward-chip ok">🎡 +1 lượt Vòng Quay Skin</span>'}</div>`;
         const actions=nextStage
-          ?btn('Chương '+(nextStage.stage)+': '+nextStage.name,'storybrief','action red',' data-stage="'+(storyIdx+1)+'"')+btn('Đấu lại','storyfight','smallbtn',' data-stage="'+storyIdx+'"')+btn('Cốt truyện','arcade','smallbtn')
-          :btn(champ?'Đấu lại từ Chương 1':'Thử lại Chương '+ch.stage,champ?'storybrief':'storyfight','action red',' data-stage="'+(champ?0:storyIdx)+'"')+btn('Cốt truyện','arcade','smallbtn');
+          ?btn('Chương '+(nextStage.stage)+': '+nextStage.name,'storybrief','action red',' data-stage="'+(storyIdx+1)+'"')+wheelBtn+btn('Đấu lại','storyfight','smallbtn',' data-stage="'+storyIdx+'"')+btn('Cốt truyện','arcade','smallbtn')
+          :btn(champ?'Đấu lại từ Chương 1':'Thử lại Chương '+ch.stage,champ?'storybrief':'storyfight','action red',' data-stage="'+(champ?0:storyIdx)+'"')+wheelBtn+btn('Cốt truyện','arcade','smallbtn');
         modal('<h2>'+heading+'</h2><p class="score">'+r.score.join(' — ')+'</p>'+quote+rewards+st+'<div class="row">'+actions+'</div>');
         return;
       }
-      modal('<h2>'+(won?'Thắng hội!':'Hẹn trận phục thù!')+'</h2><p class="score">'+r.score.join(' — ')+'</p><p>'+esc(info[r.mapId].name)+(r.teamSize===2?' · Đấu 2v2':'')+'</p>'+st+'<div class="row">'+btn('Phục thù',mode==='online'?'again':'botagain','action red')+btn(mode==='online'?'Về phòng':'Chọn sân','close','smallbtn')+'</div>');
+      const bonusChip=portable?'':'<div class="reward-chips"><span class="reward-chip ok">🎡 +1 lượt Vòng Quay Skin miễn phí!</span></div>';
+      modal('<h2>'+(won?'Thắng hội!':'Hẹn trận phục thù!')+'</h2><p class="score">'+r.score.join(' — ')+'</p><p>'+esc(info[r.mapId].name)+(r.teamSize===2?' · Đấu 2v2':'')+'</p>'+bonusChip+st+'<div class="row">'+btn('Phục thù',mode==='online'?'again':'botagain','action red')+wheelBtn+btn(mode==='online'?'Về phòng':'Chọn sân','close','smallbtn')+'</div>');
     }});
 }
 
@@ -525,12 +546,14 @@ function closet(preview=closetPreview){
   page='closet';closetPreview=preview||null;header();
   const p=profile,allItems=p.items||[],loadout=costume(p.equipped);
   if(preview)loadout[preview.slot]={color:preview.color,style:preview.style,accent:preview.accent};
-  const visible=closetTab==='all'?allItems:closetTab==='mythic'?allItems.filter(i=>i.rarity==='mythic'):allItems.filter(i=>i.slot===closetTab);
+  const visible=closetTab==='all'?allItems:closetTab==='supreme'?allItems.filter(i=>i.rarity==='supreme'):closetTab==='mythic'?allItems.filter(i=>i.rarity==='mythic'):allItems.filter(i=>i.slot===closetTab);
   const tabsHtml=SLOT_TABS.map(([k,lbl])=>{
-    const cnt=k==='all'?allItems.length:k==='mythic'?allItems.filter(i=>i.rarity==='mythic').length:allItems.filter(i=>i.slot===k).length;
-    return `<button class="slot-tab ${k==='mythic'?'mythic-tab ':''}${closetTab===k?'active':''}" data-tab="${k}">${lbl} (${cnt})</button>`;
+    const cnt=k==='all'?allItems.length:k==='supreme'?allItems.filter(i=>i.rarity==='supreme').length:k==='mythic'?allItems.filter(i=>i.rarity==='mythic').length:allItems.filter(i=>i.slot===k).length;
+    const cls=k==='supreme'?'supreme-tab ':k==='mythic'?'mythic-tab ':'';
+    return `<button class="slot-tab ${cls}${closetTab===k?'active':''}" data-tab="${k}">${lbl} (${cnt})</button>`;
   }).join('');
-  view.innerHTML=`<div class="page-head"><h1>Tủ đồ ngày hội</h1><span>Cấp ${p.user?.level||1} · ${p.user?.xp||0} XP · ${allItems.length} mẫu</span></div>
+  const spins=p.user?.spins||0;
+  view.innerHTML=`<div class="page-head"><h1>Tủ đồ ngày hội</h1><div class="row" style="align-items:center"><span>Cấp ${p.user?.level||1} · ${p.user?.xp||0} XP · ${allItems.length} mẫu</span>${portable?'':btn('🎡 Vòng quay'+(spins>0?' ('+spins+')':''),'wheel','action gold',' data-spin-btn="home"')}</div></div>
   <div class="closet-layout">
     <section class="panel">
       <h2>${esc(preview?.name||p.user?.name||'Tay quạt')}</h2>
@@ -568,6 +591,264 @@ function closet(preview=closetPreview){
   }
   draw(performance.now());
 }
+
+function wheelSfx(kind,high=false){
+  try{
+    if(!wheelAudio){const AC=window.AudioContext||window.webkitAudioContext;if(AC)wheelAudio=new AC();}
+    if(!wheelAudio)return;
+    if(wheelAudio.state==='suspended')wheelAudio.resume().catch(()=>{});
+    const now=wheelAudio.currentTime;
+    if(kind==='tick'){
+      const o=wheelAudio.createOscillator(),g=wheelAudio.createGain();
+      o.type='triangle';o.frequency.setValueAtTime(high?1020:760,now);o.frequency.exponentialRampToValueAtTime(high?480:320,now+.045);
+      g.gain.setValueAtTime(.11,now);g.gain.exponentialRampToValueAtTime(.0001,now+.048);
+      o.connect(g).connect(wheelAudio.destination);o.start(now);o.stop(now+.055);
+      return;
+    }
+    const notes=high?[523.25,659.25,783.99,1046.5,1318.5]:[440,554.37,659.25,880];
+    notes.forEach((f,i)=>{
+      const o=wheelAudio.createOscillator(),g=wheelAudio.createGain();
+      o.type=high?'triangle':'sine';
+      o.frequency.setValueAtTime(f,now+i*.085);
+      g.gain.setValueAtTime(.14,now+i*.085);
+      g.gain.exponentialRampToValueAtTime(.0001,now+i*.085+.42);
+      o.connect(g).connect(wheelAudio.destination);
+      o.start(now+i*.085);o.stop(now+i*.085+.45);
+    });
+  }catch{}
+}
+
+function pickPreviewWheelSlices(){
+  const coats=(profile.items||[]).filter(i=>i.slot==='coat'&&i.price>0);
+  const pickBy=(r,n)=>coats.filter(i=>i.rarity===r).slice(0,n);
+  const list=[
+    ...pickBy('supreme',2),
+    ...pickBy('mythic',2),
+    ...pickBy('legend',2),
+    ...pickBy('epic',2),
+  ];
+  while(list.length<8){
+    const fallback=coats[list.length%Math.max(1,coats.length)]||{id:'s'+list.length,name:'Skin Lễ Hội',rarity:'epic',color:'#c94832',accent:'#ffd97a'};
+    list.push(fallback);
+  }
+  return [list[0],list[6],list[2],list[4],list[1],list[7],list[3],list[5]];
+}
+
+function drawSpinWheel(ctx,slices,angle,t=0,winIdx=-1){
+  const W=ctx.canvas.width,H=ctx.canvas.height,cx=W/2,cy=H/2,R=W*0.455;
+  const n=slices.length||8,step=(Math.PI*2)/n;
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  // Outer ornate mahogany & gold bezel
+  const rim=ctx.createRadialGradient(cx,cy,R*0.86,cx,cy,R*1.08);
+  rim.addColorStop(0,'#4a1d24');rim.addColorStop(0.55,'#26111c');rim.addColorStop(0.84,'#d99b26');rim.addColorStop(1,'#ffe98f');
+  ctx.fillStyle=rim;ctx.beginPath();ctx.arc(cx,cy,R*1.07,0,Math.PI*2);ctx.fill();
+  // Carnival golden bulbs around bezel
+  for(let b=0;b<16;b++){
+    const ba=b*(Math.PI*2/16);
+    const bx=cx+Math.cos(ba)*R*1.015,by=cy+Math.sin(ba)*R*1.015;
+    const lit=((b+Math.floor(t*4))%2)===0;
+    ctx.fillStyle=lit?'#fff3a8':'#8f5616';
+    ctx.beginPath();ctx.arc(bx,by,lit?4.2:3.1,0,Math.PI*2);ctx.fill();
+  }
+  // Slices
+  const rarBg={
+    supreme:['#24112b','#7d182d'],
+    mythic:['#542080','#1a7fa6'],
+    legend:['#a85d0a','#e0a124'],
+    epic:['#3b3578','#6b4c9a'],
+    fine:['#1a6b62','#309c8a'],
+    basic:['#6e5638','#9e7c52']
+  };
+  for(let i=0;i<n;i++){
+    const s=slices[i]||{name:'Skin',rarity:'epic'};
+    const a0=angle+i*step,a1=a0+step,am=a0+step/2;
+    const cols=rarBg[s.rarity]||rarBg.epic;
+    const g=ctx.createRadialGradient(cx,cy,R*0.14,cx,cy,R*0.95);
+    g.addColorStop(0,cols[1]);g.addColorStop(1,cols[0]);
+    ctx.fillStyle=g;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R*0.95,a0,a1);ctx.closePath();ctx.fill();
+    if(i===winIdx){
+      ctx.fillStyle='rgba(255,238,140,0.34)';
+      ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,R*0.95,a0,a1);ctx.closePath();ctx.fill();
+    }
+    ctx.strokeStyle=s.rarity==='supreme'?'#ffe070':'rgba(255,235,175,0.65)';
+    ctx.lineWidth=s.rarity==='supreme'?2.4:1.4;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a0)*R*0.95,cy+Math.sin(a0)*R*0.95);ctx.stroke();
+    // Slice text + rarity icon
+    ctx.save();
+    ctx.translate(cx,cy);ctx.rotate(am);
+    ctx.textAlign='right';ctx.textBaseline='middle';
+    const badge=s.rarity==='supreme'?'♛ ':s.rarity==='mythic'?'✦ ':s.rarity==='legend'?'★ ':'';
+    const rawName=String(s.name||'Skin');
+    const label=(badge+rawName).length>15?(badge+rawName).slice(0,14)+'…':(badge+rawName);
+    ctx.font='700 11.5px "Be Vietnam Pro",system-ui,sans-serif';
+    ctx.fillStyle=s.rarity==='supreme'?'#ffe885':'#fff7e2';
+    ctx.shadowColor='rgba(0,0,0,0.65)';ctx.shadowBlur=3;
+    ctx.fillText(label,R*0.86,0);
+    ctx.restore();
+  }
+  // Inner gold ring + hub medallion
+  ctx.strokeStyle='#ffd66b';ctx.lineWidth=3.5;
+  ctx.beginPath();ctx.arc(cx,cy,R*0.95,0,Math.PI*2);ctx.stroke();
+  const hub=ctx.createRadialGradient(cx-4,cy-6,4,cx,cy,34);
+  hub.addColorStop(0,'#fff3ad');hub.addColorStop(0.55,'#e3a224');hub.addColorStop(1,'#7d430a');
+  ctx.fillStyle=hub;ctx.beginPath();ctx.arc(cx,cy,32,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#2d160c';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.fillStyle='#241208';ctx.font='800 13px "Be Vietnam Pro",system-ui,sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('QUAY',cx,cy+1);
+  ctx.restore();
+}
+
+function openWheelModal(){
+  if(portable){toast('Vòng quay skin cần kết nối máy chủ.');return;}
+  const spins=profile.user?.spins||0;
+  let slices=pickPreviewWheelSlices();
+  let angle=-Math.PI/2-Math.PI/8;
+  modal(`<div class="wheel-head">
+      <h2 style="margin:0">🎡 Vòng Quay Skin</h2>
+      <span class="wheel-tickets" id="wheelTicketCount">🎟️ ${spins} lượt quay</span>
+    </div>
+    <p style="margin-bottom:4px">Mỗi ván đấu hoàn thành tặng ngay <b>+1 lượt quay miễn phí</b> — chắc chắn nhận skin chưa sở hữu (hoặc <b>+120 xu</b> nếu đã full tủ đồ)!</p>
+    <div class="wheel-stage">
+      <div class="wheel-pointer" aria-hidden="true"></div>
+      <canvas id="wheelCanvas" class="wheel-canvas" width="320" height="320" aria-label="Vòng quay may mắn"></canvas>
+    </div>
+    <div class="wheel-rates">Tỉ lệ: <b>Chí Tôn ♛</b> (cực hiếm) · <b>Tuyệt Sắc ✦</b> · <b>Truyền Thuyết</b> · <b>Sử Thi</b></div>
+    <div id="wheelRevealBox"></div>
+    <div class="row" style="justify-content:center">
+      <button class="action gold" id="wheelSpinBtn">${spins>0?'🎡 Quay ngay! (1 lượt)':'Chơi 1 ván để nhận lượt'}</button>
+      ${btn('Xem tủ đồ','gocloset','smallbtn')}
+      ${btn('Đóng','close','smallbtn')}
+    </div>`);
+  const cv=$('#wheelCanvas'),spinBtn=$('#wheelSpinBtn'),revealBox=$('#wheelRevealBox');
+  if(!cv)return;
+  const ctx=cv.getContext('2d');
+  const idleLoop=now=>{
+    if(!dlg.open||!cv.isConnected||wheelSpinning)return;
+    drawSpinWheel(ctx,slices,angle,now/1000,-1);
+    wheelAnimFrame=requestAnimationFrame(idleLoop);
+  };
+  idleLoop(performance.now());
+
+  const showReveal=(res)=>{
+    const it=res.item;
+    const isSup=it?.rarity==='supreme'||(!it&&res.duplicateBonus>0);
+    const isMyth=it?.rarity==='mythic';
+    const cls=isSup?'is-supreme':isMyth?'is-mythic':'';
+    const rar=it?.rarity||'supreme';
+    const title=it?esc(it.name):'+'+res.duplicateBonus+' Xu Hoàng Kim!';
+    const desc=it?(esc(it.desc||'Trang phục mới đã được thêm thẳng vào tủ đồ của bạn!')):'Bạn đã sở hữu toàn bộ kho đồ Quạt Mo! Tặng ngay '+res.duplicateBonus+' xu vàng.';
+    const equipBtn=it?`<button class="smallbtn" data-wheelequip="${esc(it.id)}">Trang bị ngay</button>`:'';
+    revealBox.innerHTML=`<div class="wheel-reveal ${cls}">
+      <canvas class="wheel-preview" id="wheelWinCanvas" width="160" height="160"></canvas>
+      <div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px">
+          <span class="rarity-pill ${rar}">${it?(RARITY_LABEL[rar]||'Skin mới'):'FULL TỦ ĐỒ ♛'}</span>
+        </div>
+        <strong style="display:block;font-size:16px;margin-bottom:4px">${title}</strong>
+        <p style="margin:0 0 8px;font-size:12.5px;line-height:1.4">${desc}</p>
+        <div class="row">${equipBtn}</div>
+      </div>
+    </div>`;
+    const wcv=$('#wheelWinCanvas');
+    if(!wcv)return;
+    const wctx=wcv.getContext('2d');
+    cancelAnimationFrame(wheelPreviewFrame);
+    const previewLoadout=costume(profile.equipped);
+    if(it&&it.slot)previewLoadout[it.slot]={color:it.color,style:it.style,accent:it.accent};
+    const drawWin=t=>{
+      if(!dlg.open||!wcv.isConnected)return;
+      wctx.clearRect(0,0,160,160);
+      if(it){
+        wctx.save();wctx.translate(80,108);wctx.scale(2.05,2.05);
+        drawPlayer(wctx,{x:0,y:0,aimX:1,aimY:-.15,charge:.25+.2*Math.sin(t/420),holding:false,swing:0,cooldown:0},{dx:0,dy:0},t/1000,0,previewLoadout,0);
+        wctx.restore();
+      } else {
+        wctx.save();wctx.translate(80,80);
+        const pulse=1+0.07*Math.sin(t/220);
+        wctx.scale(pulse,pulse);
+        const g=wctx.createRadialGradient(-8,-10,6,0,0,42);
+        g.addColorStop(0,'#fff8c4');g.addColorStop(0.55,'#f5c242');g.addColorStop(1,'#a6630d');
+        wctx.fillStyle=g;wctx.beginPath();wctx.arc(0,0,40,0,Math.PI*2);wctx.fill();
+        wctx.strokeStyle='#4a2504';wctx.lineWidth=3;wctx.stroke();
+        wctx.fillStyle='#3b1c03';wctx.font='800 22px "Be Vietnam Pro",sans-serif';
+        wctx.textAlign='center';wctx.textBaseline='middle';
+        wctx.fillText('+'+(res.duplicateBonus||120),0,2);
+        wctx.restore();
+      }
+      wheelPreviewFrame=requestAnimationFrame(drawWin);
+    };
+    drawWin(performance.now());
+  };
+
+  const doSpin=async()=>{
+    if(wheelSpinning)return;
+    if(!profile.user){
+      try{setProfile(await api('guest',{name:saved('name','Tay quạt')}));}catch(e){toast(e.message);return;}
+    }
+    if((profile.user?.spins||0)<=0){
+      toast('Chơi xong 1 ván bất kỳ để nhận +1 lượt quay skin miễn phí!');
+      return;
+    }
+    wheelSpinning=true;
+    spinBtn.disabled=true;
+    spinBtn.textContent='Đang quay…';
+    revealBox.innerHTML='';
+    cancelAnimationFrame(wheelAnimFrame);
+    try{
+      const res=await api('wheel/spin',{});
+      pendingWheelProfile=res.profile;
+      slices=res.wheelItems||slices;
+      const n=slices.length||8,step=(Math.PI*2)/n;
+      const startAngle=angle;
+      const curMod=((startAngle%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+      const targetMod=((-Math.PI/2-(res.winIndex+0.5)*step)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+      const deltaMod=((targetMod-curMod)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+      const jitter=(Math.random()-0.5)*step*0.46;
+      const totalRot=Math.PI*2*6+deltaMod+jitter;
+      const startAt=performance.now(),dur=4200;
+      let lastIdx=-1;
+      const anim=now=>{
+        if(!dlg.open||!cv.isConnected){wheelSpinning=false;return;}
+        const p=Math.min(1,(now-startAt)/dur);
+        const ease=1-Math.pow(1-p,3.6);
+        angle=startAngle+totalRot*ease;
+        const rel=(((-Math.PI/2-angle)%(Math.PI*2))+Math.PI*2)%(Math.PI*2);
+        const curIdx=Math.floor(rel/step)%n;
+        if(curIdx!==lastIdx){
+          if(lastIdx!==-1)wheelSfx('tick',slices[curIdx]?.rarity==='supreme');
+          lastIdx=curIdx;
+        }
+        drawSpinWheel(ctx,slices,angle,now/1000,p>=1?res.winIndex:-1);
+        if(p<1){
+          wheelAnimFrame=requestAnimationFrame(anim);
+        } else {
+          wheelSpinning=false;
+          if(pendingWheelProfile){const np=pendingWheelProfile;pendingWheelProfile=null;setProfile(np);}
+          const rem=profile.user?.spins||0;
+          spinBtn.disabled=false;
+          spinBtn.textContent=rem>0?'🎡 Quay tiếp! ('+rem+' lượt)':'Chơi thêm 1 ván để nhận lượt';
+          wheelSfx('win',res.item?.rarity==='supreme'||!res.item);
+          showReveal(res);
+          toast(res.item?'Chúc mừng nhận '+res.item.name+'!':'Full tủ đồ! +'+res.duplicateBonus+' xu vàng!');
+        }
+      };
+      wheelAnimFrame=requestAnimationFrame(anim);
+    }catch(err){
+      wheelSpinning=false;
+      spinBtn.disabled=false;
+      const rem=profile.user?.spins||0;
+      spinBtn.textContent=rem>0?'🎡 Quay ngay! (1 lượt)':'Chơi 1 ván để nhận lượt';
+      toast(err.message);
+      idleLoop(performance.now());
+    }
+  };
+  spinBtn.onclick=doSpin;
+  cv.onclick=doSpin;
+}
+
 async function historyPage(){page='history';header();view.innerHTML='<div class="page-head"><h1>Sổ đấu</h1></div><div class="panel history" id="rows">Đang mở sổ…</div>';
   let online=[],err='';try{if(profile.user)online=(await api('history')).matches;}catch{err='Lịch sử online chưa đồng bộ.';}
   if(page!=='history')return;const ids=new Set(online.map(m=>m.id));const rows=[...online.map(m=>({...m,label:m.opponent,kind:m.mode==='bot'?'Đấu máy':'Đấu bạn',score:[m.scored,m.against]})),...saved('botHistory',[]).filter(m=>!ids.has(m.localId)&&(!m.owner||m.owner===profile.user?.id)).map(m=>({...m,label:m.storyStage?'Chương '+m.storyStage:m.teamSize===2?'Đội Máy 2v2':'Máy',kind:m.storyStage?'Cốt truyện':'Đấu máy',won:m.winner===0}))].sort((a,b)=>b.playedAt.localeCompare(a.playedAt));
@@ -587,8 +868,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
       home();toast('Đã nhận thưởng nhiệm vụ hôm nay!');return;
     }
     if(b.dataset.item){b.disabled=true;const old=profile;if(!profile.user)setProfile(await api('guest',{name:saved('name','Tay quạt')}));const id=b.dataset.item;setProfile(await api('shop/'+(profile.inventory.includes(id)?'equip':'buy'),{itemId:id}));closet(null);toast(old.inventory.includes(id)?'Đã trang bị.':'Đã thêm vào tủ đồ.');return;}
+    if(b.dataset.wheelequip){b.disabled=true;setProfile(await api('shop/equip',{itemId:b.dataset.wheelequip}));b.textContent='Đã trang bị ✓';toast('Đã trang bị ngay!');if(page==='closet')closet(null);return;}
     switch(b.dataset.act){
       case 'home':home();break; case 'close':closeModal();break;
+      case 'wheel':openWheelModal();break;
+      case 'gocloset':closeModal();closet(null);break;
       case 'account':if(room){toast('Rời phòng để quản lý tài khoản.');break;}account();break;
       case 'logout':setProfile(await api('logout',{}));closeModal();home();break;
       case 'bot':chooseBot();break;
