@@ -58,6 +58,8 @@ const handle=async(req,res)=>{
       if(p==='/api/wheel/spin'&&post){limit(req,'wheel',35);return json(res,200,await store.spinWheel(id));}
       if(p==='/api/quests/claim'&&post){limit(req,'quests',30);return json(res,200,{ok:true,profile:await store.claimQuest(id,b.questId)});}
       if(post&&['/api/shop/buy','/api/shop/equip'].includes(p))return json(res,200,await store.shop(id,b.itemId,p.endsWith('buy')));
+      if(p==='/api/shop/unequip'&&post)return json(res,200,await store.unequip(id,b.slot));
+      if(p==='/api/shop/equip-set'&&post)return json(res,200,await store.equipSet(id,b.itemIds));
       if(p==='/api/rooms'&&post)return json(res,200,await rooms.create(id,b.mapId));
       if(p==='/api/rooms/leave'&&post){rooms.leaveUser(id);return json(res,200,{});}
       if(/^\/api\/rooms\/[A-F0-9]{6}\/join$/.test(p)&&post)return json(res,200,await rooms.join(id,p.split('/')[3]));

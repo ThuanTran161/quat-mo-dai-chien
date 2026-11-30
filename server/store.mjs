@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { dirname } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { Pool } from 'pg';
-import { STORY_CHAPTERS } from '../shared/engine.mjs';
+import { MAPS, STORY_CHAPTERS } from '../shared/engine.mjs';
 
 const derive = promisify(scrypt);
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -25,6 +25,9 @@ export const items = [
   {id:'supreme-au-co',name:'Âu Cơ Tiên Mẫu',slot:'coat',style:'supreme_auco',color:'#fff0f7',accent:'#ffd066',rarity:'supreme',desc:'Tiên y cánh hạc phượng khổng lồ, đài sen ngũ sắc xoay vòng & dải lụa ánh sao trời',price:600},
   {id:'supreme-tinh-ha',name:'Chúa Tể Tinh Hà',slot:'coat',style:'supreme_cosmos',color:'#20184a',accent:'#6ef2ff',rarity:'supreme',desc:'Áo choàng vũ trụ tinh vân, hố đen vương miện, quỹ đạo hành tinh kép & nhát chém sao băng',price:650},
   {id:'supreme-vo-cuc',name:'Hồng Mông Vô Cực',slot:'coat',style:'supreme_voidgold',color:'#1c1824',accent:'#ffcf5c',rarity:'supreme',desc:'Thánh bào Hắc Kim, đại vòng Thái Cực xoay chuyển, song kiếm linh khí & tàn ảnh hư không',price:680},
+  // Bộ Hợp Tác Đặc Biệt: Bubu & Dudu (collab)
+  {id:'collab-bubu',name:'Bubu Gấu Trắng · Hợp Tác',slot:'coat',style:'collab_bubu',color:'#ffffff',accent:'#ffb3bf',rarity:'collab',desc:'Gấu trắng Bubu đặc biệt — áo thủy thủ nơ nâu & túi chéo vàng chuối, hiệu ứng tim hồng khi đánh & gia tốc',price:460},
+  {id:'collab-dudu',name:'Dudu Gấu Nâu · Hợp Tác',slot:'coat',style:'collab_dudu',color:'#c99370',accent:'#f7b964',rarity:'collab',desc:'Gấu nâu Dudu đặc biệt — áo gile kem nơ đỏ & chú hải âu tí hon đậu trên đầu, hiệu ứng tim đào khi đánh & gia tốc',price:460},
   // 10 Skin Tuyệt Sắc (mythic) — tạo hình nhân vật mới + hiệu ứng động siêu cấp
   {id:'mythic-phuong-hoang',name:'Phượng Hoàng Lửa',slot:'coat',style:'mythic_phoenix',color:'#e84528',accent:'#ffe169',rarity:'mythic',desc:'Chibi Phượng Hoàng cánh lửa vỗ rực rỡ & tàn tro vàng xoay quanh',price:240},
   {id:'mythic-bach-ho',name:'Bạch Hổ Tinh Quân',slot:'coat',style:'mythic_tiger',color:'#f2f7ff',accent:'#48d5ff',rarity:'mythic',desc:'Chibi Bạch Hổ bờm sấm cùng cầu lôi điện lam xoay quỹ đạo',price:240},
@@ -62,7 +65,13 @@ export const items = [
   {id:'trong-dong',name:'Quạt Trống Đồng',slot:'fan',style:'trongdong',color:'#b88635',accent:'#4dc2b0',rarity:'legend',desc:'Mặt trời 12 tia trống đồng Đông Sơn',price:185},
   {id:'kim',name:'Quạt kim ngân',slot:'fan',style:'kim',color:'#eab63e',accent:'#c8372d',rarity:'epic',desc:'Quạt nan vàng sơn son đính tua lụa đỏ',price:0,level:2},
   {id:'phong-than',name:'Quạt Phong Thần',slot:'fan',style:'phongthan',color:'#3cd1b8',accent:'#ffe47a',rarity:'legend',desc:'Lông vũ phượng hoàng ngọc gọi gió trời',price:0,level:4},
+  {id:'fan-phuong-hoa',name:'Quạt Phụng Hoàng Lửa',slot:'fan',style:'mythic_phoenixfan',color:'#f04e23',accent:'#ffe36e',rarity:'mythic',desc:'Đôi cánh lửa phượng hoàng rực cháy kèm trảm lửa vàng khi vung quạt',price:340},
+  {id:'fan-ngan-ha',name:'Quạt Tinh Hà Trăng Sao',slot:'fan',style:'mythic_starfan',color:'#3c45b5',accent:'#7df2ff',rarity:'mythic',desc:'Bảo phiến pha lê tinh tú kéo theo vệt chém ngân hà lấp lánh',price:360},
+  {id:'fan-thien-de',name:'Thiên Đế Thái Cực Phiến',slot:'fan',style:'supreme_emperorfan',color:'#f5c242',accent:'#42f5d4',rarity:'supreme',desc:'Thánh phiến Bát Quái Hoàng Kim — vung tạo trảm nguyệt 3 lớp & tia sao nổ',price:540},
+  {id:'fan-vo-cuc',name:'Hồng Mông Nhật Thực Phiến',slot:'fan',style:'supreme_voidfan',color:'#1c1426',accent:'#ffcf5c',rarity:'supreme',desc:'Bảo phiến Nhật Thực Hắc Kim xé không gian — vung tạo trảm Hắc Kim-Tử Quang 3 lớp',price:580},
+  {id:'fan-bubu-dudu',name:'Quạt Tim Đôi Bubu Dudu',slot:'fan',style:'collab_heartfan',color:'#ff9eb8',accent:'#ffe382',rarity:'collab',desc:'Quạt gấu đôi hình trái tim pastel — vung quạt bung trảm tim hồng & sao sáng',price:380},
   // Mũ & Đầu (hat)
+  {id:'hat-bang-do',name:'Băng Đô Hội Làng',slot:'hat',style:'bangdo',color:'#c93c2b',accent:'#ffe082',rarity:'basic',desc:'Dải băng đô đỏ cột trán gọn gàng tung bay khi chạy',price:25},
   {id:'mu-hoi',name:'Khăn đóng gấm đỏ',slot:'hat',style:'khandong',color:'#c8432e',accent:'#f7d06b',rarity:'fine',desc:'Khăn đóng lễ hội cuộn gấm đính ngọc',price:45},
   {id:'non-la',name:'Nón Lá Bài Thơ',slot:'hat',style:'nonla',color:'#ebd39b',accent:'#d44137',rarity:'fine',desc:'Nón lá truyền thống bay phấp phới quai đỏ',price:55},
   {id:'mu-dem',name:'Mũ bông đêm tuyết',slot:'hat',style:'tuyet',color:'#5882a6',accent:'#f4fbff',rarity:'fine',desc:'Mũ lông ấm áp phủ tuyết và quả bông',price:60},
@@ -71,24 +80,34 @@ export const items = [
   {id:'mu-lan-vang',name:'Mũ Lân Hoàng Kim',slot:'hat',style:'lan',color:'#f0b634',accent:'#c9362b',rarity:'epic',desc:'Đầu lân vàng rực có sừng cong & cầu nhún',price:110},
   {id:'mu-kiem-si',name:'Nón Tre Lãng Khách',slot:'hat',style:'nontre',color:'#4a443c',accent:'#d43c32',rarity:'epic',desc:'Nón tre rộng vành bí ẩn kèm dải lụa đỏ',price:115},
   {id:'sung-rong',name:'Mão Long Vương',slot:'hat',style:'sungrong',color:'#f0b83c',accent:'#4de6cf',rarity:'legend',desc:'Sừng rồng uy nghiêm đỡ ngọc lửa lơ lửng',price:140},
+  {id:'hat-vuong-mien-sen',name:'Vương Miện Liên Hoa',slot:'hat',style:'mythic_lotuscrown',color:'#ff8ab4',accent:'#ffe885',rarity:'mythic',desc:'Vương miện đài sen ngọc phát quang kèm cánh hoa nổi xoay nhẹ',price:310},
+  {id:'hat-vong-nguyet',name:'Vòng Nguyệt Quế Tinh Tú',slot:'hat',style:'mythic_starhalo',color:'#ffe27a',accent:'#7df2ff',rarity:'mythic',desc:'Vòng nguyệt quế ánh trăng & song tinh lơ lửng rực sáng trên đầu',price:330},
+  {id:'hat-mien-thien-de',name:'Mũ Miện Thiên Đế',slot:'hat',style:'supreme_crown',color:'#f5c242',accent:'#42f5d4',rarity:'supreme',desc:'Mũ miện hoàng đế 5 chuỗi ngọc đung đưa kèm hào quang nhật luân xoay',price:500},
+  {id:'hat-giac-long-chiton',name:'Long Giác Chí Tôn',slot:'hat',style:'supreme_dragonhorns',color:'#ffe066',accent:'#5ef2ff',rarity:'supreme',desc:'Cặp sừng rồng ngọc bích-vàng rực cháy cùng Long Châu phóng tia sét xanh',price:520},
   // Hào quang (aura)
+  {id:'hao-quang-gio',name:'Làn Gió Đồng Quê',slot:'aura',style:'gio',color:'#6cd9c4',accent:'#e3fff8',rarity:'basic',desc:'Vòng gió thanh mát xanh ngọc xoay nhẹ dưới chân',price:30},
   {id:'hao-quang-hoa',name:'Vòng Hoa Đào',slot:'aura',style:'hoa',color:'#ff8fb1',accent:'#ffe6ee',rarity:'fine',desc:'Cánh hoa đào xoay nhẹ dưới chân',price:85},
   {id:'hao-quang-tuyet',name:'Tinh Thể Băng',slot:'aura',style:'tuyet',color:'#7ce6ff',accent:'#ffffff',rarity:'epic',desc:'Pha lê băng xoay quanh cùng sương lạnh',price:110},
   {id:'hao-quang-lua',name:'Vòng Lửa Phượng',slot:'aura',style:'lua',color:'#ff7a33',accent:'#ffe87a',rarity:'epic',desc:'Tia lửa phượng hoàng cuộn xoáy rực cháy',price:135},
   {id:'hao-quang-rong',name:'Long Khí Kim Hoàng',slot:'aura',style:'rong',color:'#ffd55a',accent:'#52f0d8',rarity:'legend',desc:'Vòng mây rồng hoàng kim tỏa sáng',price:0,level:5},
+  {id:'hao-quang-tinh-van',name:'Hào Quang Tinh Vân',slot:'aura',style:'mythic_nebula',color:'#8d6bff',accent:'#72f2ff',rarity:'mythic',desc:'Vòng dải ngân hà tím-lam xoay 2 chiều cùng tinh tú bay lên & vệt lướt sao',price:330},
+  {id:'hao-quang-phuong-hoang',name:'Hào Quang Phượng Vũ',slot:'aura',style:'mythic_phoenix_aura',color:'#ff5b2e',accent:'#ffe570',rarity:'mythic',desc:'Vòng lửa đôi phượng hoàng cùng lông vũ rực sáng cuộn quanh thân',price:350},
+  {id:'hao-quang-thai-cuc',name:'Pháp Trận Thái Cực Chí Tôn',slot:'aura',style:'supreme_taiji',color:'#ffd659',accent:'#42f5d4',rarity:'supreme',desc:'Pháp trận Bát Quái Hoàng Kim xoay dưới chân + cột sáng thánh cổ & tàn ảnh lướt ánh vàng',price:540},
+  {id:'hao-quang-hong-mong',name:'Thiên Hà Hồng Mông Chí Tôn',slot:'aura',style:'supreme_cosmos_aura',color:'#7d5cff',accent:'#ffcf5c',rarity:'supreme',desc:'Vòng Nhật Thực Hắc Kim vũ trụ + quỹ đạo tinh tú & tàn ảnh lướt sao băng',price:580},
+  {id:'hao-quang-bubu-dudu',name:'Hào Quang Bubu ♥ Dudu',slot:'aura',style:'collab_heartaura',color:'#ff9eb8',accent:'#f7c574',rarity:'collab',desc:'Vòng ánh sáng pastel với trái tim đôi & dấu chân gấu dễ thương bay quanh chân',price:380},
 ];
 
 export const VIP_SHOWCASE = Object.freeze({
   username: 'vip_chiton',
   name: 'Chí Tôn Trải Nghiệm',
   defaultPassword: process.env.VIP_DEMO_PASS || 'QuatMoVip2026',
-  outfit: { coat: 'supreme-thien-de', fan: 'phong-than', hat: 'sung-rong', aura: 'hao-quang-rong' },
+  outfit: { coat: 'supreme-thien-de', fan: 'fan-thien-de', hat: 'hat-mien-thien-de', aura: 'hao-quang-thai-cuc' },
 });
 
 const starterItems = items.filter(i => !i.price && !i.level);
 const formatUser = u => u ? { ...u, spins: Number(u.spins || 0), guest: !u.username, level: 1 + Math.floor(u.xp / 100) } : null;
 
-const WHEEL_RARITY_WEIGHT = { fine: 26, epic: 38, legend: 21, mythic: 11, supreme: 4 };
+const WHEEL_RARITY_WEIGHT = { fine: 24, epic: 35, legend: 20, mythic: 11, collab: 6, supreme: 4 };
 const JACKPOT_BONUS = 120;
 const JACKPOT_SLICE = { id: 'jackpot-coins', name: '+120 Xu Vàng', slot: 'bonus', style: 'jackpot', color: '#f5c242', accent: '#fff4c2', rarity: 'supreme', desc: 'Bạn đã sở hữu toàn bộ kho đồ! Tặng 120 Xu Hoàng Kim.' };
 
@@ -137,7 +156,7 @@ function pickWheelReward(ownedIds) {
   };
   const coatPool = items.filter(i => i.slot === 'coat' && i.price > 0);
   // Guarantee at least one Chí Tôn, one Tuyệt Sắc, one Truyền Thuyết on the wheel for drama
-  for (const r of ['supreme', 'mythic', 'legend', 'epic', 'mythic', 'legend', 'epic']) {
+  for (const r of ['supreme', 'collab', 'mythic', 'legend', 'epic', 'mythic', 'legend']) {
     if (decoys.length >= 7) break;
     const picked = pickFrom(coatPool.filter(i => i.rarity === r)) || pickFrom(coatPool);
     if (picked) decoys.push(picked);
@@ -159,7 +178,7 @@ function pickWheelReward(ownedIds) {
 
 function validateBotPayload(id, b) {
   if (b.owner !== id) fail('Phiên người chơi đã thay đổi.', 409);
-  if (!/^[a-f0-9-]{36}$/i.test(b.localId) || !['noel', 'dinh', 'denlong', 'phaohoa', 'tramsen', 'dinhmay', 'nuilua', 'bienngoc', 'rungtre', 'cungtrang'].includes(b.mapId)
+  if (!/^[a-f0-9-]{36}$/i.test(b.localId) || !MAPS.some(m => m.id === b.mapId)
     || !Array.isArray(b.score) || b.score.length !== 2
     || !b.score.every(x => Number.isInteger(x) && x >= 0 && x <= 5)
     || ![0, 1].includes(b.winner) || b.score[b.winner] <= b.score[1 - b.winner]) {
@@ -240,6 +259,23 @@ export function openStore(file) {
       run('INSERT OR REPLACE INTO outfits VALUES(?,?,?)',id,it.slot,it.id);
     });return profile(id);
   }
+  function unequip(id,slot){
+    if(!['hat','aura'].includes(slot))fail('Chỉ có thể tháo Mũ & Đầu hoặc Hào quang.');
+    run('DELETE FROM outfits WHERE user_id=? AND slot=?',id,slot);
+    return profile(id);
+  }
+  function equipSet(id,itemIds){
+    if(!Array.isArray(itemIds)||!itemIds.length||itemIds.length>8)fail('Danh sách trang bị chưa hợp lệ.');
+    atomic(()=>{
+      for(const itemId of itemIds){
+        const it=items.find(i=>i.id===itemId);
+        if(!it)fail('Không tìm thấy vật phẩm.');
+        if(!get('SELECT 1 FROM inventory WHERE user_id=? AND item_id=?',id,it.id))fail('Bạn chưa sở hữu '+it.name+'.');
+        run('INSERT OR REPLACE INTO outfits VALUES(?,?,?)',id,it.slot,it.id);
+      }
+    });
+    return profile(id);
+  }
   function finish(id,state,players,reason,rules){
     atomic(()=>{if(!run('INSERT OR IGNORE INTO matches VALUES(?,?,?,?,?)',id,state.mapId,rules,new Date().toISOString(),reason).changes)return;
       players.forEach((p,i)=>{
@@ -309,7 +345,7 @@ export function openStore(file) {
   }
   function history(id){return all(`SELECT m.id,m.map as mapId,m.finished as playedAt,m.reason,r.opponent,r.scored,r.against,r.won,r.coins,r.xp,'online' as mode FROM results r JOIN matches m ON m.id=r.match_id WHERE r.user_id=?
     UNION ALL SELECT local_id,map,played_at,'practice','Máy',scored,against,won,0,0,'bot' FROM bot_history WHERE user_id=? ORDER BY playedAt DESC LIMIT 60`,id,id);}
-  return {kind:'sqlite',db,close:()=>db.close(),user,guest,profile,register,login,session,fromToken,revoke,shop,finish,botResult,spinWheel,ensureShowcaseAccount,claimQuest,history};
+  return {kind:'sqlite',db,close:()=>db.close(),user,guest,profile,register,login,session,fromToken,revoke,shop,unequip,equipSet,finish,botResult,spinWheel,ensureShowcaseAccount,claimQuest,history};
 }
 
 export async function openPostgresStore(connectionString, opts = {}) {
@@ -508,6 +544,29 @@ export async function openPostgresStore(connectionString, opts = {}) {
     return profile(id);
   }
 
+  async function unequip(id, slot) {
+    if (!['hat', 'aura'].includes(slot)) fail('Chỉ có thể tháo Mũ & Đầu hoặc Hào quang.');
+    await pool.query('DELETE FROM outfits WHERE user_id=$1 AND slot=$2', [id, slot]);
+    return profile(id);
+  }
+
+  async function equipSet(id, itemIds) {
+    if (!Array.isArray(itemIds) || !itemIds.length || itemIds.length > 8) fail('Danh sách trang bị chưa hợp lệ.');
+    await atomic(async c => {
+      for (const itemId of itemIds) {
+        const it = items.find(i => i.id === itemId);
+        if (!it) fail('Không tìm thấy vật phẩm.');
+        const owned = await c.query('SELECT 1 FROM inventory WHERE user_id=$1 AND item_id=$2', [id, it.id]);
+        if (!owned.rows.length) fail('Bạn chưa sở hữu ' + it.name + '.');
+        await c.query(
+          'INSERT INTO outfits(user_id,slot,item_id) VALUES($1,$2,$3) ON CONFLICT (user_id,slot) DO UPDATE SET item_id=EXCLUDED.item_id',
+          [id, it.slot, it.id]
+        );
+      }
+    });
+    return profile(id);
+  }
+
   async function finish(id, state, players, reason, rules) {
     await atomic(async c => {
       const ins = await c.query(
@@ -626,7 +685,7 @@ export async function openPostgresStore(connectionString, opts = {}) {
     return rows;
   }
 
-  return { kind: 'postgres', pool, close: () => pool.end(), user, guest, profile, register, login, session, fromToken, revoke, shop, finish, botResult, spinWheel, ensureShowcaseAccount, claimQuest, history };
+  return { kind: 'postgres', pool, close: () => pool.end(), user, guest, profile, register, login, session, fromToken, revoke, shop, unequip, equipSet, finish, botResult, spinWheel, ensureShowcaseAccount, claimQuest, history };
 }
 
 export async function createStore({ databaseUrl, dbPath }) {

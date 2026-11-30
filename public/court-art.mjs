@@ -1,6 +1,6 @@
 // Realistic handcrafted court art: snowdrifts, footprints, ice sheen, terracotta bricks,
 // wet flagstone reflections, lakeside fireworks, reactive drums/pillars/ring, lighting & diegetic UI.
-import { W, H, GOAL_HALF, DRUM_LEFT, DRUM_RIGHT, WIND_HALF, DASH_COOLDOWN, RING_HALF, PILLARS, LOTUS_PADS, CYCLONES, LAVA_VENTS, PEARL_PORTALS, BAMBOO_X, BAMBOO_R, MOON_WELL, POWERUPS } from '/shared/engine.mjs';
+import { W, H, GOAL_HALF, DRUM_LEFT, DRUM_RIGHT, WIND_HALF, DASH_COOLDOWN, RING_HALF, PILLARS, LOTUS_PADS, CYCLONES, LAVA_VENTS, PEARL_PORTALS, BAMBOO_X, BAMBOO_R, MOON_WELL, DRAGON_GATES, SAKURA_PADS, THUNDER_PYLONS, SAND_WHIRLS, STAR_GATES, POWERUPS } from '/shared/engine.mjs';
 
 const TAU = Math.PI * 2;
 const INK = '#2b2330';
@@ -57,6 +57,31 @@ export const paperThemes = {
     trim:'#ffe48c', goal:'#d96b6b', line:'#8a84c9', accent:'#ffe07a',
     skyTop:'#07081c', skyBot:'#1f2152', glow:'#fff0a6', warm:'#ffcf7a',
   },
+  hoangthanh: {
+    paper:'#d6a76c', tile:'#c29055', seam:'#8f5932', rail:'#8f2321', rim:'#2e1416',
+    trim:'#ffe17a', goal:'#c4322b', line:'#a66032', accent:'#f2bd49',
+    skyTop:'#240c14', skyBot:'#6e261f', glow:'#ffd866', warm:'#ffad5c',
+  },
+  rungdao: {
+    paper:'#efe1d4', tile:'#e5d1c3', seam:'#c4a499', rail:'#854a4a', rim:'#3b2228',
+    trim:'#ffd9e6', goal:'#d95b7a', line:'#c48a98', accent:'#f08aa8',
+    skyTop:'#2e1a2c', skyBot:'#7d4660', glow:'#ffc4d8', warm:'#ffe6b8',
+  },
+  thapset: {
+    paper:'#21304a', tile:'#19253b', seam:'#314a70', rail:'#3d4f6e', rim:'#0d1424',
+    trim:'#7df2ff', goal:'#48a8e8', line:'#5684b5', accent:'#6ef2ff',
+    skyTop:'#060c1a', skyBot:'#14294a', glow:'#6ef2ff', warm:'#b5f8ff',
+  },
+  samac: {
+    paper:'#e0be7e', tile:'#cfa866', seam:'#a87e42', rail:'#78532a', rim:'#302114',
+    trim:'#62e8d4', goal:'#c95638', line:'#a87d43', accent:'#32b8a8',
+    skyTop:'#19162e', skyBot:'#5e3a32', glow:'#ffe17a', warm:'#6ee8d8',
+  },
+  thienha: {
+    paper:'#241b4a', tile:'#1d153d', seam:'#3d2f7a', rail:'#473382', rim:'#0e0921',
+    trim:'#8cf5ff', goal:'#c958b8', line:'#8a74d6', accent:'#7df2ff',
+    skyTop:'#070417', skyBot:'#23144d', glow:'#9e80ff', warm:'#7df2ff',
+  },
 };
 
 function line(c,points,color,width=2) {
@@ -75,6 +100,16 @@ function arc(c,x,y,r,a,b,color,w=2) {
 }
 function star(c,x,y,r,inner,points,rot,fill,stroke=INK) {
   poly(c,Array.from({length:points*2},(_,i)=>[x+Math.cos(rot+i*Math.PI/points)*(i%2?inner:r),y+Math.sin(rot+i*Math.PI/points)*(i%2?inner:r)]),fill,stroke,2);
+}
+export function drawHeart(c,x,y,r,fill,stroke=null,w=1.3){
+  c.save();c.translate(x,y);c.beginPath();
+  c.moveTo(0,r*.42);
+  c.bezierCurveTo(-r*1.15,-r*.32,-r*1.05,-r*1.22,0,-r*.42);
+  c.bezierCurveTo(r*1.05,-r*1.22,r*1.15,-r*.32,0,r*.42);
+  c.closePath();
+  if(fill){c.fillStyle=fill;c.fill();}
+  if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.stroke();}
+  c.restore();
 }
 function glowDisc(c,x,y,r,innerColor,outerColor='rgba(255,220,140,0)') {
   const g=c.createRadialGradient(x,y,0,x,y,r);
@@ -602,6 +637,71 @@ export function boardArt(mapId) {
       oval(c,cx,cy,14,14,'rgba(255,224,126,.22)');
       oval(c,cx+5,cy-2,12,12,'#22244a');
     }
+  } else if(mapId==='hoangthanh'){
+    // Imperial Forbidden Citadel warm sandstone & inlaid golden imperial carpet strip
+    for(let y=-1;y<560;y+=56){
+      for(let x=((y+1)/56)%2?-50:0;x<1000;x+=100){
+        const shade=(rand()-.5)*14;
+        c.fillStyle=`rgb(${214+shade|0},${168+shade*.8|0},${108+shade*.6|0})`;
+        c.fillRect(x+2,y+2,96,52);
+        c.fillStyle='rgba(255,240,192,.22)';c.fillRect(x+2,y+2,96,2);
+      }
+    }
+    c.fillStyle='rgba(148,28,28,.22)';c.fillRect(W/2-58,12,116,H-24);
+    c.strokeStyle='rgba(255,216,102,.52)';c.lineWidth=2.2;c.strokeRect(W/2-54,16,108,H-32);
+  } else if(mapId==='rungdao'){
+    // Sunlit Sakura Shrine stone slabs scattered with delicate pink petals
+    for(let y=-1;y<560;y+=48){
+      for(let x=((y+1)/48)%2?-52:0;x<1000;x+=104){
+        const shade=(rand()-.5)*12;
+        c.fillStyle=`rgb(${238+shade|0},${222+shade*.8|0},${210+shade*.7|0})`;
+        c.fillRect(x+2,y+2,100,44);
+        c.fillStyle='rgba(255,250,248,.35)';c.fillRect(x+2,y+2,100,2);
+      }
+    }
+    for(let i=0;i<90;i++){
+      c.save();c.translate(rand()*1000,rand()*560);c.rotate(rand()*TAU);
+      oval(c,0,0,4.5,2.4,i%2?'rgba(255,156,192,.55)':'rgba(255,204,224,.6)');
+      c.restore();
+    }
+  } else if(mapId==='thapset'){
+    // Sapphire Thunder Spire rune tiles with cyan circuit lines
+    for(let y=-1;y<560;y+=56){
+      for(let x=((y+1)/56)%2?-50:0;x<1000;x+=100){
+        const shade=(rand()-.5)*14;
+        c.fillStyle=`rgb(${34+shade|0},${50+shade|0},${78+shade|0})`;
+        c.fillRect(x+2,y+2,96,52);
+        c.fillStyle='rgba(125,242,255,.08)';c.fillRect(x+2,y+2,96,2);
+      }
+    }
+    c.strokeStyle='rgba(110,242,255,.22)';c.lineWidth=2;
+    line(c,[[340,150],[500,280],[660,410]],'rgba(110,242,255,.24)',2.2);
+    line(c,[[120,280],[880,280]],'rgba(110,242,255,.14)',1.6);
+  } else if(mapId==='samac'){
+    // Golden Desert Oasis sandstone mosaic with emerald oasis corner pools
+    for(let y=-1;y<560;y+=56){
+      for(let x=((y+1)/56)%2?-50:0;x<1000;x+=100){
+        const shade=(rand()-.5)*14;
+        c.fillStyle=`rgb(${224+shade|0},${189+shade*.8|0},${126+shade*.6|0})`;
+        c.fillRect(x+2,y+2,96,52);
+        c.fillStyle='rgba(255,246,208,.22)';c.fillRect(x+2,y+2,96,2);
+      }
+    }
+    for(const [ox,oy] of [[32,32],[968,32],[32,528],[968,528]]){
+      glowDisc(c,ox,oy,74,'rgba(44,212,188,.34)','rgba(44,212,188,0)');
+    }
+    c.strokeStyle='rgba(44,184,168,.28)';c.lineWidth=2.5;c.strokeRect(24,24,952,512);
+  } else if(mapId==='thienha'){
+    // Celestial Galaxy Sky-Bridge with starlight grid & aurora nebula glow
+    const gGrad=c.createRadialGradient(500,280,40,500,280,580);
+    gGrad.addColorStop(0,'#35236b');gGrad.addColorStop(.55,'#20164a');gGrad.addColorStop(1,'#110b2e');
+    c.fillStyle=gGrad;c.fillRect(0,0,1000,560);
+    glowDisc(c,260,150,240,'rgba(110,242,255,.14)','rgba(110,242,255,0)');
+    glowDisc(c,740,410,240,'rgba(224,102,255,.14)','rgba(224,102,255,0)');
+    for(let i=0;i<190;i++){
+      c.fillStyle=i%3===0?'rgba(140,245,255,.45)':i%3===1?'rgba(255,232,148,.42)':'rgba(255,180,255,.35)';
+      c.fillRect(rand()*1000,rand()*560,1.8,1.8);
+    }
   } else {
     // Hội Pháo Hoa: Dark wet granite pier slabs reflecting fireworks overhead
     for(let y=-1;y<560;y+=48){
@@ -1049,6 +1149,91 @@ export function drawMapLive(c,mapId,state,now,fx={}) {
       oval(c,0,0,5,5,'#ffffff');
       c.restore();
     }
+  } else if(mapId==='hoangthanh'){
+    // Dual Imperial Dragon Speed Gates
+    for(const gate of DRAGON_GATES){
+      const pulse=.7+.3*Math.sin(now*5+gate.y);
+      c.save();c.translate(gate.x,gate.y);
+      c.save();c.globalCompositeOperation='lighter';
+      glowDisc(c,0,0,gate.half+18,`rgba(255,212,92,${(.22*pulse).toFixed(3)})`,'rgba(255,160,40,0)');
+      c.restore();
+      c.strokeStyle='#ffe27a';c.lineWidth=4;
+      c.beginPath();c.moveTo(0,-gate.half);c.lineTo(0,gate.half);c.stroke();
+      for(const sy of [-gate.half,gate.half]){
+        oval(c,0,sy,9,9,'#b82622','#ffe27a',2.2);
+        star(c,0,sy,5,2,4,now*2,'#fff5c4',null);
+      }
+      c.restore();
+    }
+  } else if(mapId==='rungdao'){
+    // Gentle drifting sakura breeze ribbons + blooming elastic Sakura Pads
+    const breeze=Math.sin(now*1.7);
+    c.save();
+    for(let i=0;i<7;i++){
+      const px=300+i*66, py=((now*55*(breeze>=0?1:-1)+i*83)%H+H)%H;
+      c.save();c.translate(px,py);c.rotate(now*2.5+i);
+      oval(c,0,0,5,2.6,'rgba(255,162,196,.72)');c.restore();
+    }
+    c.restore();
+    for(const pad of SAKURA_PADS){
+      c.save();c.translate(pad.x,pad.y);
+      oval(c,2,5,pad.r+2,pad.r*.75,'rgba(60,24,38,.22)');
+      for(let k=0;k<5;k++){
+        c.save();c.rotate(now*.5+k*TAU/5);
+        oval(c,0,-pad.r*.52,pad.r*.42,pad.r*.56,'#ff9ec4','#a8446b',1.6);
+        c.restore();
+      }
+      oval(c,0,0,7.5,7.5,'#ffe885','#b06a14',1.5);
+      c.restore();
+    }
+  } else if(mapId==='thapset'){
+    // Crackling Electrified Tesla Pylons + periodic storm arcs
+    for(let i=0;i<THUNDER_PYLONS.length;i++){
+      const py=THUNDER_PYLONS[i], pulse=.65+.35*Math.sin(now*11+i*2);
+      c.save();c.translate(py.x,py.y);
+      c.save();c.globalCompositeOperation='lighter';
+      glowDisc(c,0,0,py.r+28,`rgba(110,242,255,${(.32*pulse).toFixed(3)})`,'rgba(40,140,255,0)');
+      c.restore();
+      oval(c,0,0,py.r,py.r,'#233c5e','#7df2ff',2.4);
+      oval(c,0,0,py.r*.55,py.r*.55,'#d6fcff','#38a8e8',1.6);
+      for(let k=0;k<3;k++){
+        const a=now*5.5+k*TAU/3;
+        line(c,[[Math.cos(a)*8,Math.sin(a)*8],[Math.cos(a+.25)*(py.r+7),Math.sin(a+.25)*(py.r+7)]],'#a8f8ff',1.8);
+      }
+      c.restore();
+    }
+  } else if(mapId==='samac'){
+    // Twin Shifting Golden Sand Whirls
+    const flip=Math.sin((state.elapsed??now)*0.55)>=0?1:-1;
+    for(const wh of SAND_WHIRLS){
+      const dir=wh.dir*flip;
+      c.save();c.translate(wh.x,wh.y);
+      c.save();c.globalCompositeOperation='lighter';
+      glowDisc(c,0,0,wh.r,'rgba(255,214,102,.18)','rgba(255,190,80,0)');
+      c.restore();
+      for(let r=0;r<3;r++){
+        const rad=wh.r*(.35+r*.28), a=now*dir*(2.4+r*.6)+r*2;
+        c.strokeStyle=r===2?'rgba(98,232,212,.52)':'rgba(255,222,126,.55)';c.lineWidth=2.2;
+        c.beginPath();c.arc(0,0,rad,a,a+2.3);c.stroke();
+      }
+      oval(c,0,0,8,8,'#ffe382','#7a5216',1.5);
+      c.restore();
+    }
+  } else if(mapId==='thienha'){
+    // Twin Aurora Star Portals
+    const pf=fx.portalFlash||0;
+    for(let si=0;si<STAR_GATES.length;si++){
+      const sg=STAR_GATES[si], spin=now*(si===0?2.8:-2.8);
+      c.save();c.translate(sg.x,sg.y);
+      c.save();c.globalCompositeOperation='lighter';
+      glowDisc(c,0,0,sg.r+28+pf*28,`rgba(148,118,255,${(.38+pf*.45).toFixed(3)})`,'rgba(100,242,255,0)');
+      c.restore();
+      oval(c,0,0,sg.r,sg.r,'rgba(18,12,48,.84)','#8cf5ff',2.4);
+      c.strokeStyle='#e08cff';c.lineWidth=2.2;
+      c.beginPath();c.arc(0,0,sg.r*.7,spin,spin+4.5);c.stroke();
+      star(c,0,0,10,4,4,-spin*1.4,'#fff4b8','#6ef2ff');
+      c.restore();
+    }
   }
 
   // Universal Goal Shields (Khiên Trấn Gôn)
@@ -1303,6 +1488,74 @@ export function drawFan(c,x,y,ang,op,k,fanSpec,charge=0,ultArmed=false,time=0) {
     poly(c,[[4,0],...inner],acc,null);
     for(let i=0;i<edge.length;i++)line(c,[[0,0],[edge[i][0]*.96,edge[i][1]*.96]],'#fff3be',1.3);
     line(c,[[-6,0],[-14,5+Math.sin(time*8)*2]],acc,2.4);
+  } else if(st==='mythic_phoenixfan'){
+    // Quạt Phụng Hoàng Lửa (Tuyệt Sắc): Blazing layered phoenix wing plumes + golden embers
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,20,0,28,'rgba(255,148,54,.45)','rgba(255,90,30,0)');
+    c.restore();
+    for(let i=-3;i<=3;i++){
+      c.save();c.rotate(i*spread*.31);
+      const len=43-Math.abs(i)*2.6;
+      poly(c,[[0,0],[14,-4.5],[len-4,-5],[len+2,0],[len-4,5],[14,4.5]],i%2?'#ff7c2b':fanColor,INK,1.5);
+      poly(c,[[8,0],[len-6,-2.4],[len-1,0],[len-6,2.4]],acc,null);
+      c.restore();
+    }
+    star(c,14,0,6.5,2.6,4,time*4,'#fff4b8','#a82610');
+  } else if(st==='mythic_starfan'){
+    // Quạt Tinh Hà Trăng Sao (Tuyệt Sắc): Celestial crystal folding fan with starlight crescent
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,20,0,28,'rgba(125,242,255,.42)','rgba(110,80,255,0)');
+    c.restore();
+    poly(c,[[-4,0],...edge],fanColor,'#8cf5ff',2);
+    const inner=edge.map(([ex,ey])=>[ex*.72,ey*.72]);
+    poly(c,[[4,0],...inner],'#22246e',null);
+    for(let i=0;i<edge.length;i++)line(c,[[0,0],[edge[i][0]*.96,edge[i][1]*.96]],acc,1.2);
+    star(c,23,-4,5.5,2.1,4,time*3,'#fff7cc',null);
+    star(c,26,7,3.8,1.5,4,-time*3.5,'#8cf5ff',null);
+  } else if(st==='supreme_emperorfan'){
+    // Thiên Đế Thái Cực Phiến (Chí Tôn): Radiant golden Bagua-Taiji imperial fan
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,20,0,34,'rgba(255,222,102,.58)','rgba(66,245,212,0)');
+    c.restore();
+    poly(c,[[-4,0],...edge],'#1c1428','#ffe070',2.2);
+    const mid=edge.map(([ex,ey])=>[ex*.85,ey*.85]);
+    poly(c,[[2,0],...mid],fanColor,null);
+    for(let i=0;i<edge.length;i++)line(c,[[0,0],[edge[i][0]*.96,edge[i][1]*.96]],i%2?'#fff6cc':acc,1.4);
+    c.save();c.translate(21,0);c.rotate(time*2.6);
+    oval(c,0,0,10.5,10.5,'#1c1428','#ffe885',1.8);
+    c.fillStyle='#fff6cc';c.beginPath();c.arc(0,0,9.5,-Math.PI/2,Math.PI/2);c.fill();
+    oval(c,0,-4.5,2.2,2.2,'#1c1428');oval(c,0,4.5,2.2,2.2,'#fff6cc');
+    c.restore();
+    star(c,34,0,6.5,2.4,4,time*5,acc,null);
+  } else if(st==='supreme_voidfan'){
+    // Hồng Mông Nhật Thực Phiến (Chí Tôn): Obsidian-gold eclipse blade fan with corona rays
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,21,0,35,'rgba(255,204,88,.55)','rgba(130,66,255,0)');
+    c.restore();
+    poly(c,[[-4,0],...edge],'#120e1a','#ffcf5c',2.3);
+    for(let i=0;i<edge.length;i++)line(c,[[0,0],[edge[i][0]*.98,edge[i][1]*.98]],i%2?'#ffcf5c':'#9c6eff',1.5);
+    c.save();c.translate(22,0);
+    oval(c,0,0,12,12,'#ffcf5c','#fff4c4',1.8);
+    oval(c,1.8,0,9.5,9.5,'#0b0812',null);
+    for(let k=0;k<4;k++){
+      const a=time*4+k*TAU/4;
+      star(c,Math.cos(a)*15,Math.sin(a)*15,4,1.5,4,time*6,'#fff5c4',null);
+    }
+    c.restore();
+  } else if(st==='collab_heartfan'){
+    // Quạt Tim Đôi Bubu Dudu (Hợp Tác): Pastel heart-shaped plush fan with floating mini hearts
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,21,0,30,'rgba(255,162,196,.48)','rgba(255,225,130,0)');
+    c.restore();
+    poly(c,[[-4,0],...edge],'#fff4f8','#4a3228',2);
+    const mid=edge.map(([ex,ey])=>[ex*.82,ey*.82]);
+    poly(c,[[3,0],...mid],fanColor,null);
+    for(let i=0;i<edge.length;i++)line(c,[[0,0],[edge[i][0]*.92,edge[i][1]*.92]],i%2?'#fff6e8':acc,1.2);
+    drawHeart(c,22,0,9.5,'#ff6e9c','#4a3228',1.5);
+    drawHeart(c,22,-1,4.8,'#ffe382',null);
+    const hb=Math.sin(time*5)*2.5;
+    drawHeart(c,34,-6+hb,3.6,'#ff9eb8',null);
+    drawHeart(c,34,7-hb,3.2,'#ffe382',null);
   } else {
     // Quạt mo tre: Classic woven bamboo fan
     poly(c,[[-4,0],...edge],fanColor,INK,1.8);
@@ -1349,6 +1602,83 @@ function drawAura(c,spec,time){
     for(let i=0;i<4;i++){
       const a=time*2.8+i*TAU/4, px=Math.cos(a)*28, py=7+Math.sin(a)*10.5;
       star(c,px,py,5.2,2.2,4,time*2,col,INK);
+    }
+  } else if(st==='gio'){
+    // Làn Gió Đồng Quê (Cơ bản): Gentle mint breeze arcs
+    c.strokeStyle='rgba(108,217,196,.62)';c.lineWidth=1.8;
+    c.beginPath();c.ellipse(0,7,24,8.5,0,time*2.4,time*2.4+3.4);c.stroke();
+    c.beginPath();c.ellipse(0,7,18,6.5,0,-time*2.8,-time*2.8+2.6);c.stroke();
+  } else if(st==='mythic_nebula'){
+    // Hào Quang Tinh Vân (Tuyệt Sắc): Counter-rotating galaxy rings + rising stardust
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,0,7,38,'rgba(141,107,255,.42)','rgba(114,242,255,0)');
+    c.strokeStyle=col;c.lineWidth=2.4;
+    c.beginPath();c.ellipse(0,7,30,11,0,time*2.6,time*2.6+5.1);c.stroke();
+    c.strokeStyle=acc;c.lineWidth=1.8;
+    c.beginPath();c.ellipse(0,7,23,8.5,0,-time*3.4,-time*3.4+4.5);c.stroke();
+    for(let i=0;i<6;i++){
+      const ph=(time*.9+i/6)%1, a=time*2.2+i*TAU/6;
+      star(c,Math.cos(a)*27,7+Math.sin(a)*10-ph*24,4.2*(1-ph*.5),1.6,4,time*4+i,i%2?acc:'#fff4cc',null);
+    }
+    c.restore();
+  } else if(st==='mythic_phoenix_aura'){
+    // Hào Quang Phượng Vũ (Tuyệt Sắc): Blazing twin fire rings + spiraling flame plumes
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,0,6,40,'rgba(255,108,42,.48)','rgba(255,220,88,0)');
+    c.strokeStyle='#ff5b2e';c.lineWidth=2.8;
+    c.beginPath();c.ellipse(0,7,30,11,0,time*3.6,time*3.6+5.2);c.stroke();
+    c.strokeStyle='#ffe570';c.lineWidth=2;
+    c.beginPath();c.ellipse(0,7,24,8.8,0,-time*4.2,-time*4.2+4.2);c.stroke();
+    for(let i=0;i<6;i++){
+      const ph=(time*1.1+i/6)%1, a=time*3.4+i*TAU/6;
+      oval(c,Math.cos(a)*26,7+Math.sin(a)*9.5-ph*26,3.8*(1-ph*.4),5.2*(1-ph*.4),i%2?'#ffe570':'#ff6629');
+    }
+    c.restore();
+  } else if(st==='supreme_taiji'){
+    // Pháp Trận Thái Cực Chí Tôn: Sacred rotating golden Bagua mandala + ascending light pillars
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,0,7,46,'rgba(255,214,89,.52)','rgba(66,245,212,0)');
+    c.strokeStyle='#ffd659';c.lineWidth=2.6;
+    c.beginPath();c.ellipse(0,7,33,12.5,0,0,TAU);c.stroke();
+    c.strokeStyle='#42f5d4';c.lineWidth=1.8;
+    c.beginPath();c.ellipse(0,7,25,9.5,0,time*2,time*2+5.2);c.stroke();
+    // 8 rotating golden trigram nodes + rising sacred beams
+    for(let i=0;i<8;i++){
+      const a=time*1.6+i*TAU/8, px=Math.cos(a)*31, py=7+Math.sin(a)*11.5;
+      star(c,px,py,4.8,1.8,4,time*4+i,i%2?'#42f5d4':'#fff4b8',null);
+      if(i%2===0){
+        const bh=18+Math.sin(time*5+i)*8;
+        line(c,[[px,py],[px,py-bh]],'rgba(255,236,148,.48)',2.2);
+      }
+    }
+    c.restore();
+  } else if(st==='supreme_cosmos_aura'){
+    // Thiên Hà Hồng Mông Chí Tôn: Obsidian-gold eclipse mandala + orbiting cosmic orbs
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,0,7,46,'rgba(125,92,255,.52)','rgba(255,207,92,0)');
+    c.strokeStyle='#ffcf5c';c.lineWidth=2.8;
+    c.beginPath();c.ellipse(0,7,33,12.5,0,time*2.2,time*2.2+5.4);c.stroke();
+    c.strokeStyle='#b48aff';c.lineWidth=2;
+    c.beginPath();c.ellipse(0,7,26,9.5,0,-time*2.9,-time*2.9+4.9);c.stroke();
+    for(let i=0;i<6;i++){
+      const a=time*2.4+i*TAU/6, px=Math.cos(a)*32, py=7+Math.sin(a)*12;
+      const ph=(time*.85+i/6)%1;
+      star(c,px,py-ph*22,5.4*(1-ph*.35),2,4,-time*5+i,i%2?'#ffcf5c':'#8cf5ff',null);
+    }
+    c.restore();
+  } else if(st==='collab_heartaura'){
+    // Hào Quang Bubu ♥ Dudu (Hợp Tác): Soft pastel aura ring + rising twin pink & peach hearts
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,0,7,40,'rgba(255,168,196,.44)','rgba(247,197,116,0)');
+    c.restore();
+    c.strokeStyle='#ff9eb8';c.lineWidth=2.4;
+    c.beginPath();c.ellipse(0,7,30,11,0,time*2,time*2+4.8);c.stroke();
+    c.strokeStyle='#f7c574';c.lineWidth=1.9;
+    c.beginPath();c.ellipse(0,7,23,8.5,0,-time*2.6,-time*2.6+4.2);c.stroke();
+    for(let i=0;i<6;i++){
+      const a=time*2.1+i*TAU/6, ph=(time*.75+i/6)%1;
+      const px=Math.cos(a)*28, py=7+Math.sin(a)*10.5-ph*24;
+      drawHeart(c,px,py,5.2*(1-ph*.32),i%2?'#ff82a9':'#f7b862','#4a3228',.9);
     }
   }
   c.restore();
@@ -1425,6 +1755,63 @@ function drawHat(c,spec,t,time){
     glowDisc(c,0,py,11,'rgba(92,245,220,.65)','rgba(255,220,100,0)');
     c.restore();
     oval(c,0,py,4.4,4.4,acc,INK,1.4);oval(c,-1,py-1,1.6,1.6,'#ffffff');
+  } else if(st==='bangdo'){
+    // Băng Đô Hội Làng (Cơ bản): Festival crimson headband + fluttering ribbons
+    const fl=Math.sin(time*8)*2.5;
+    line(c,[[-14,-34],[-25,-30+fl],[-32,-26+fl*1.2]],col,3.2);
+    line(c,[[-14,-33],[-23,-25-fl*.7]],acc,2.2);
+    poly(c,[[-16,-36],[16,-36],[15,-31],[-15,-31]],col,INK,1.6);
+    oval(c,2,-33.5,3,3,acc,INK,1.1);
+  } else if(st==='mythic_lotuscrown'){
+    // Vương Miện Liên Hoa (Tuyệt Sắc): Glowing floating lotus tiara + orbiting mini petals
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,0,-44,18,'rgba(255,156,196,.48)','rgba(255,232,133,0)');
+    c.restore();
+    const bob=Math.sin(time*4)*1.5;
+    poly(c,[[-13,-37],[-15,-45+bob],[-6,-41],[0,-50+bob],[6,-41],[15,-45+bob],[13,-37]],col,INK,1.6);
+    oval(c,0,-43+bob,3.6,4.2,acc,'#a83258',1.2);
+    for(let k=-1;k<=1;k+=2){
+      const px=k*19+Math.sin(time*3+k)*2, py=-44+Math.cos(time*3.5+k)*3;
+      oval(c,px,py,3.5,2,col,'#a83258',.8);
+    }
+  } else if(st==='mythic_starhalo'){
+    // Vòng Nguyệt Quế Tinh Tú (Tuyệt Sắc): Luminous celestial halo + twin floating stars
+    const bob=Math.sin(time*4.2)*1.8;
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,0,-48+bob,20,'rgba(125,242,255,.45)','rgba(255,226,122,0)');
+    c.strokeStyle=col;c.lineWidth=2.6;
+    c.beginPath();c.ellipse(0,-47+bob,18,5.2,0,0,TAU);c.stroke();
+    c.restore();
+    for(let k=0;k<2;k++){
+      const a=time*3+k*Math.PI;
+      star(c,Math.cos(a)*18,-47+bob+Math.sin(a)*5,5.2,2,4,time*4+k,k?acc:'#fff6cc',null);
+    }
+  } else if(st==='supreme_crown'){
+    // Mũ Miện Thiên Đế (Chí Tôn): Imperial jade-gold crown with 5 swaying pearl curtains + solar halo
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,0,-46,24,'rgba(255,214,89,.52)','rgba(66,245,212,0)');
+    c.strokeStyle='#ffe27a';c.lineWidth=2.2;
+    c.beginPath();c.arc(0,-45,19,time*1.5,time*1.5+4.6);c.stroke();
+    c.restore();
+    poly(c,[[-14,-36],[14,-36],[12,-42],[-12,-42]],col,INK,1.7);
+    poly(c,[[-22,-42],[22,-42],[19,-46],[-19,-46]],'#b82422','#ffe680',1.8);
+    const sway=Math.sin(time*5.5)*2;
+    for(let b=-2;b<=2;b++){
+      const bx=b*7;
+      line(c,[[bx,-42],[bx+sway,-33]],'#ffe680',1.2);
+      oval(c,bx+sway,-33,2,2,b%2?acc:'#fff7cc','#7a4b0b',.8);
+    }
+  } else if(st==='supreme_dragonhorns'){
+    // Long Giác Chí Tôn: Radiant jade-gold branched antlers + crackling Dragon Pearl
+    c.save();c.globalCompositeOperation='lighter';
+    glowDisc(c,0,-52,22,'rgba(94,242,255,.55)','rgba(255,224,102,0)');
+    c.restore();
+    poly(c,[[-15,-35],[15,-35],[13,-41],[-13,-41]],col,INK,1.7);
+    line(c,[[-10,-40],[-20,-54],[-28,-59]],col,4.2);line(c,[[-17,-49],[-11,-59]],acc,2.8);
+    line(c,[[10,-40],[20,-54],[28,-59]],col,4.2);line(c,[[17,-49],[11,-59]],acc,2.8);
+    const py=-55+Math.sin(time*5.5)*2.5;
+    oval(c,0,py,5.4,5.4,acc,'#134e6b',1.5);oval(c,-1.2,py-1.2,2,2,'#ffffff');
+    star(c,0,py,9,3,4,time*5,'rgba(255,244,180,.75)',null);
   } else {
     // Khăn đóng gấm đỏ: Ornate coiled Vietnamese festival turban + central jade-gold brooch
     poly(c,[[-15,-33],[-14,-44],[0,-48],[14,-44],[14,-33]],col,INK,1.9);
@@ -2313,12 +2700,218 @@ function drawSupremeCharacter(c, st, col, acc, time, beat, pace) {
   c.restore();
 }
 
+function drawCollabCharacter(c, st, time, beat, pace) {
+  // Bubu & Dudu Official-Style Collab Bears — faithful mochi shape, fur tones, ears, dot eyes, ω mouth & oval blush!
+  const BINK = '#4a3228';
+  const isBubu = st === 'collab_bubu';
+  const fur = isBubu ? '#ffffff' : '#c99370';
+  const shade = isBubu ? '#f3ece7' : '#b8805d';
+  const blush = isBubu ? '#ffb5c4' : '#f7b862';
+  const stride = Math.sin(beat) * pace * 3;
+  c.save();
+
+  // Soft pastel collab aura behind bear
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  glowDisc(c, 0, -16, 36, isBubu ? 'rgba(255,180,202,.28)' : 'rgba(247,184,98,.28)', 'rgba(0,0,0,0)');
+  c.restore();
+
+  // Stubby cute feet (Bubu has dark brown paws, Dudu has matching brown paws)
+  const pawCol = isBubu ? BINK : fur;
+  oval(c, -7.8, 7 + stride, 5.2, 3.6, pawCol, BINK, 1.9);
+  oval(c, 7.8, 7 - stride, 5.2, 3.6, pawCol, BINK, 1.9);
+
+  // Round chubby mochi body (drawn smoothly connected to head)
+  c.fillStyle = fur;
+  c.strokeStyle = BINK;
+  c.lineWidth = 2.1;
+  c.beginPath();
+  c.ellipse(0, -4, 15.2, 12.2, 0, 0, TAU);
+  c.fill();
+  c.stroke();
+  // Subtle lower belly shading
+  oval(c, 0, 1.5, 11, 5.2, shade, null);
+
+  // Cute custom outfit on body!
+  if (isBubu) {
+    // Bubu custom: Sky-blue sailor trim collar + dark brown neck bow + butter-yellow crossbody bag!
+    poly(c, [[-12.5, -11], [12.5, -11], [9.5, -5.5], [0, -7.5], [-9.5, -5.5]], '#bfe4ff', BINK, 1.5);
+    // Crossbody strap from left shoulder to right hip
+    line(c, [[-9.5, -10], [8.5, 1.5]], '#f5cf58', 3.4);
+    line(c, [[-9.5, -10], [8.5, 1.5]], BINK, 1.0);
+    // Dark brown ribbon bow under chin (like ref!)
+    oval(c, -2.5, -9.8, 3.4, 2.2, BINK);
+    oval(c, 3.2, -9.8, 3.4, 2.2, BINK);
+    oval(c, 0.3, -10.2, 2.0, 2.0, '#6e4a3b');
+    // Butter-yellow crossbody pouch (like ref!)
+    c.save(); c.translate(8.8, 0.8); c.rotate(-0.18);
+    oval(c, 0, 0, 6.2, 4.6, '#ffe26a', BINK, 1.7);
+    c.strokeStyle = BINK; c.lineWidth = 1.3;
+    c.beginPath(); c.arc(0, -1.8, 4.4, 0.2, Math.PI - 0.2); c.stroke();
+    c.restore();
+  } else {
+    // Dudu custom: Cozy cream cardigan vest + red festival bowtie + golden buttons!
+    poly(c, [[-12.5, -11.5], [-13.8, 2], [-2, 4.5], [-2, -11]], '#fff6e4', BINK, 1.6);
+    poly(c, [[12.5, -11.5], [13.8, 2], [2, 4.5], [2, -11]], '#fff6e4', BINK, 1.6);
+    oval(c, -4.5, -4, 1.4, 1.4, '#e6aa3e', BINK, 0.8);
+    oval(c, -4.5, 0.5, 1.4, 1.4, '#e6aa3e', BINK, 0.8);
+    // Cute crimson bowtie under chin
+    poly(c, [[-5.2, -11.5], [0, -9.4], [-5.2, -7.2]], '#e3495a', BINK, 1.3);
+    poly(c, [[5.2, -11.5], [0, -9.4], [5.2, -7.2]], '#e3495a', BINK, 1.3);
+    oval(c, 0, -9.4, 2.0, 2.0, '#ff8aa0', BINK, 1.1);
+  }
+
+  // Stubby arms on sides
+  const wave = Math.sin(time * 5.2) * 1.4;
+  oval(c, -15.2, -6 + wave * 0.4, 4.2, 3.0, fur, BINK, 1.8);
+  oval(c, 15.2, -6 - wave * 0.4, 4.2, 3.0, fur, BINK, 1.8);
+
+  // Round Bear Ears (behind head)
+  if (isBubu) {
+    // Bubu: solid dark cocoa-brown round ears (matching panda-style Bubu in photo!)
+    oval(c, -14.2, -35.2, 5.4, 5.0, BINK, BINK, 1.6);
+    oval(c, 14.2, -35.2, 5.4, 5.0, BINK, BINK, 1.6);
+  } else {
+    // Dudu: caramel-brown round ears with dark inner ear oval (exact match to photo!)
+    oval(c, -14.2, -35.2, 5.5, 5.1, fur, BINK, 2.0);
+    oval(c, -14.0, -34.8, 2.8, 2.6, '#5c3926');
+    oval(c, 14.2, -35.2, 5.5, 5.1, fur, BINK, 2.0);
+    oval(c, 14.0, -34.8, 2.8, 2.6, '#5c3926');
+  }
+
+  // Big Squished Round Mochi Head (faithful wide-cheek silhouette!)
+  c.fillStyle = fur;
+  c.strokeStyle = BINK;
+  c.lineWidth = 2.1;
+  c.beginPath();
+  c.ellipse(0, -24.2, 18.2, 14.8, 0, 0, TAU);
+  c.fill();
+  c.stroke();
+
+  // Seamless neck fill so head flows softly into torso like the sticker art
+  oval(c, 0, -11.8, 10.5, 4.2, fur, null);
+
+  // Iconic Bubu & Dudu Face: soft oval blush cheeks, wide dot eyes, tiny 'ω' mouth!
+  oval(c, -11.4, -19.8, 4.5, 3.1, blush);
+  oval(c, 12.6, -19.8, 4.5, 3.1, blush);
+  // Tiny dark dot eyes spaced wide apart
+  oval(c, -5.6, -23.0, 2.2, 2.3, '#3b251c');
+  oval(c, 7.2, -23.0, 2.2, 2.3, '#3b251c');
+  oval(c, -5.0, -23.7, 0.7, 0.7, '#ffffff');
+  oval(c, 7.8, -23.7, 0.7, 0.7, '#ffffff');
+  // Tiny 'ω' mouth right between the eyes
+  c.strokeStyle = '#3b251c';
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.arc(-0.9, -22.2, 1.85, 0.12, Math.PI - 0.08);
+  c.stroke();
+  c.beginPath();
+  c.arc(2.7, -22.2, 1.85, 0.08, Math.PI - 0.12);
+  c.stroke();
+
+  // Dudu's adorable little seagull friend perched on top of head (from the reference photo!)
+  if (!isBubu) {
+    const sb = Math.sin(time * 4.2) * 1.1;
+    c.save();
+    c.translate(1, -41.5 + sb);
+    // Little orange legs
+    line(c, [[-1.5, 3], [-1.5, 0]], '#e8932c', 1.4);
+    line(c, [[1.8, 3], [1.8, 0]], '#e8932c', 1.4);
+    // Plump white body & head
+    oval(c, 0, -2.5, 6.2, 4.0, '#ffffff', BINK, 1.4);
+    oval(c, -4.6, -6.5, 3.4, 3.2, '#ffffff', BINK, 1.4);
+    // Slate-grey folded wing + tail tip
+    poly(c, [[-1.2, -4.2], [6.5, -3.5], [10.2, -1.8], [3.5, -0.4], [-1.2, -1.6]], '#6e757d', BINK, 1.2);
+    // Tiny orange beak & dot eye
+    poly(c, [[-7.6, -7.2], [-10.6, -6.1], [-7.5, -5.0]], '#f5a13b', BINK, 1.1);
+    oval(c, -5.6, -7.0, 0.9, 0.9, '#2b1e1a');
+    c.restore();
+  }
+
+  // Floating pastel hearts orbiting gently around Bubu & Dudu!
+  for (let k = 0; k < 2; k++) {
+    const a = time * 2.2 + k * Math.PI;
+    const hx = Math.cos(a) * 26, hy = -20 + Math.sin(a * 1.3) * 10;
+    drawHeart(c, hx, hy, 4.2, k === 0 ? (isBubu ? '#ff8fb3' : '#f7b862') : '#ffe37a', BINK, 0.8);
+  }
+  c.restore();
+}
+
+export function getOutfitFxProfile(outfit = {}) {
+  const coatSt = outfit?.coat?.style || '';
+  const fanSt = outfit?.fan?.style || '';
+  const auraSt = outfit?.aura?.style || '';
+  const hatSt = outfit?.hat?.style || '';
+  const all = [coatSt, fanSt, auraSt, hatSt];
+  const hasSup = all.some(s => s.startsWith('supreme_'));
+  const hasCol = all.some(s => s.startsWith('collab_'));
+  const hasMyth = all.some(s => s.startsWith('mythic_'));
+  if (!hasSup && !hasCol && !hasMyth) return null;
+
+  const primary = coatSt.startsWith('supreme_') || coatSt.startsWith('collab_') || coatSt.startsWith('mythic_')
+    ? coatSt
+    : (fanSt.startsWith('supreme_') || fanSt.startsWith('collab_') || fanSt.startsWith('mythic_') ? fanSt
+      : (auraSt.startsWith('supreme_') || auraSt.startsWith('collab_') || auraSt.startsWith('mythic_') ? auraSt : hatSt));
+
+  const tier = (hasSup || hasCol) ? 2 : 1;
+  const palettes = {
+    supreme_emperor: { colors: ['#fff8cc', '#ffd659', '#42f5d4', '#ffae38'], ring: '#ffd659', trail: 'rgba(255,214,89,.72)', shape: 'star', ultLabel: 'THIÊN ĐẾ GIÁNG LÂM!' },
+    supreme_emperorfan: { colors: ['#fff8cc', '#ffd659', '#42f5d4'], ring: '#ffd659', trail: 'rgba(255,214,89,.68)', shape: 'star' },
+    supreme_taiji: { colors: ['#fff8cc', '#ffd659', '#42f5d4'], ring: '#42f5d4', trail: 'rgba(66,245,212,.68)', shape: 'star' },
+    supreme_laclong: { colors: ['#e0feff', '#38d0ff', '#ffe066', '#1888c4'], ring: '#38d0ff', trail: 'rgba(56,208,255,.72)', shape: 'star', ultLabel: 'LONG VƯƠNG HẢI TRIỀU!' },
+    supreme_auco: { colors: ['#fff2f8', '#ff9ec4', '#ffd966', '#8cf5e8'], ring: '#ff9ec4', trail: 'rgba(255,158,196,.72)', shape: 'lotus', ultLabel: 'TIÊN MẪU TÁI THẾ!' },
+    supreme_cosmos: { colors: ['#ffffff', '#7df2ff', '#a26eff', '#ffe680'], ring: '#7df2ff', trail: 'rgba(125,242,255,.72)', shape: 'star', ultLabel: 'TINH HÀ SỤP ĐỔ!' },
+    supreme_cosmos_aura: { colors: ['#ffffff', '#7df2ff', '#a26eff', '#ffcf5c'], ring: '#a26eff', trail: 'rgba(162,110,255,.68)', shape: 'star' },
+    supreme_voidgold: { colors: ['#fff6cc', '#ffcf5c', '#a26eff', '#ff9a38'], ring: '#ffcf5c', trail: 'rgba(255,207,92,.72)', shape: 'star', ultLabel: 'HỒNG MÔNG KHAI THIÊN!' },
+    supreme_voidfan: { colors: ['#fff6cc', '#ffcf5c', '#a26eff'], ring: '#ffcf5c', trail: 'rgba(162,110,255,.68)', shape: 'star' },
+    collab_bubu: { colors: ['#ff85ad', '#ffb8cf', '#ffe37a', '#ffffff'], ring: '#ff8fb3', trail: 'rgba(255,143,179,.75)', shape: 'heart', ultLabel: 'BUBU YÊU THƯƠNG ♥' },
+    collab_dudu: { colors: ['#f7b862', '#ff9b82', '#fff3c4', '#ffb5c4'], ring: '#f7b862', trail: 'rgba(247,184,98,.75)', shape: 'heart', ultLabel: 'DUDU ÔM CHẶT ♥' },
+    collab_heartfan: { colors: ['#ff85ad', '#ffe37a', '#ffb8cf', '#ffffff'], ring: '#ff8fb3', trail: 'rgba(255,158,184,.72)', shape: 'heart' },
+    collab_heartaura: { colors: ['#ff85ad', '#f7b862', '#ffe37a'], ring: '#ff9eb8', trail: 'rgba(255,158,184,.70)', shape: 'heart' },
+    mythic_phoenix: { colors: ['#fff6c4', '#ffae38', '#ff4b22'], ring: '#ff6b2b', trail: 'rgba(255,107,43,.68)', shape: 'flame' },
+    mythic_phoenixfan: { colors: ['#fff6c4', '#ffae38', '#ff4b22'], ring: '#ff6b2b', trail: 'rgba(255,107,43,.65)', shape: 'flame' },
+    mythic_phoenix_aura: { colors: ['#fff6c4', '#ffae38', '#ff4b22'], ring: '#ff6b2b', trail: 'rgba(255,107,43,.65)', shape: 'flame' },
+    mythic_tiger: { colors: ['#ffffff', '#66f0ff', '#3da8ff'], ring: '#66f0ff', trail: 'rgba(102,240,255,.68)', shape: 'bolt' },
+    mythic_dragon: { colors: ['#d9fff5', '#35e0b8', '#ffe275'], ring: '#35e0b8', trail: 'rgba(53,224,184,.68)', shape: 'star' },
+    mythic_moonrabbit: { colors: ['#fff5fa', '#ffca5c', '#ffb3d0'], ring: '#ffca5c', trail: 'rgba(255,202,92,.65)', shape: 'lotus' },
+    mythic_luckycat: { colors: ['#fff6b8', '#f5c242', '#ff5745'], ring: '#f5c242', trail: 'rgba(245,194,66,.68)', shape: 'star' },
+    mythic_qilin: { colors: ['#9680ff', '#63f5dc', '#ffe066', '#ff94c2'], ring: '#63f5dc', trail: 'rgba(125,108,255,.68)', shape: 'star' },
+    mythic_ninefox: { colors: ['#fff2f6', '#ff5e8c', '#ffe285'], ring: '#ff5e8c', trail: 'rgba(255,94,140,.66)', shape: 'lotus' },
+    mythic_galaxy: { colors: ['#ffffff', '#8ae8ff', '#9c6eff'], ring: '#8ae8ff', trail: 'rgba(138,232,255,.68)', shape: 'star' },
+    mythic_starfan: { colors: ['#ffffff', '#8ae8ff', '#9c6eff'], ring: '#8ae8ff', trail: 'rgba(138,232,255,.65)', shape: 'star' },
+    mythic_nebula: { colors: ['#ffffff', '#72f2ff', '#8d6bff'], ring: '#8d6bff', trail: 'rgba(141,107,255,.65)', shape: 'star' },
+    mythic_shadow: { colors: ['#ff4268', '#9c4dff', '#ffd6e2'], ring: '#ff4268', trail: 'rgba(255,66,104,.66)', shape: 'star' },
+    mythic_lotusgod: { colors: ['#fff4f9', '#ff8ab4', '#7df5d4'], ring: '#ff8ab4', trail: 'rgba(255,138,180,.66)', shape: 'lotus' },
+  };
+  const base = palettes[primary] || { colors: ['#fff4c4', '#ffd566', '#7df2ff'], ring: '#ffd566', trail: 'rgba(255,213,102,.65)', shape: 'star' };
+  return { tier, primary, ...base };
+}
+
 export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPos=null) {
   const t=teamPalette[team%2];
   const coatSpec=skinSpec(typeof outfit==='string'?outfit:(outfit?.coat||outfit?.color||outfit?.body),t.coat,'hoi',t.fringe);
   const coat=coatSpec.color, coatSt=coatSpec.style, coatAcc=coatSpec.accent;
+  const fanSpecObj=skinSpec(outfit?.fan,'#ebc882','tre','#8c5a32');
+  const auraSpecObj=outfit?.aura&&outfit.aura!=='default'?skinSpec(outfit.aura,'#ffd55a','rong','#52f0d8'):null;
+  const fanSt=fanSpecObj.style, auraSt=auraSpecObj?.style||'';
   const isSupreme=coatSt.startsWith('supreme_');
+  const isCollab=coatSt.startsWith('collab_');
+  const isSupFan=fanSt.startsWith('supreme_'), isMythFan=fanSt.startsWith('mythic_'), isColFan=fanSt.startsWith('collab_');
+  const isSupAura=auraSt.startsWith('supreme_'), isMythAura=auraSt.startsWith('mythic_'), isColAura=auraSt.startsWith('collab_');
   const supFx=isSupreme?(SUPREME_FX[coatSt]||SUPREME_FX.supreme_emperor):null;
+  const colFx=isCollab?(coatSt==='collab_bubu'?{s1:'#ffffff',s2:'#ff8fb3',s3:'#ffe37a',ghost:'rgba(255,158,188,.54)'}:{s1:'#fff4cc',s2:'#f7b862',s3:'#ff9eb8',ghost:'rgba(247,184,98,.54)'}):null;
+  const fanSlashFx=fanSt==='supreme_emperorfan'?{s1:'#fff4b8',s2:'#f5c242',s3:'#42f5d4',tier:2}
+    :fanSt==='supreme_voidfan'?{s1:'#fff0b5',s2:'#ffcf5c',s3:'#9c6eff',tier:2}
+    :fanSt==='collab_heartfan'?{s1:'#ffffff',s2:'#ff85ad',s3:'#ffe37a',tier:2,heart:true}
+    :fanSt==='mythic_phoenixfan'?{s1:'#fff4b8',s2:'#ff6b2b',s3:'#ffd24c',tier:1}
+    :fanSt==='mythic_starfan'?{s1:'#ffffff',s2:'#7df2ff',s3:'#8c6eff',tier:1}
+    :null;
+  const auraGhostFx=auraSt==='supreme_taiji'?{ghost:'rgba(255,214,89,.58)',star:'#42f5d4'}
+    :auraSt==='supreme_cosmos_aura'?{ghost:'rgba(125,92,255,.58)',star:'#ffcf5c'}
+    :auraSt==='collab_heartaura'?{ghost:'rgba(255,158,184,.54)',star:'#ffe37a',heart:true}
+    :auraSt==='mythic_nebula'?{ghost:'rgba(114,242,255,.46)',star:'#b48aff'}
+    :auraSt==='mythic_phoenix_aura'?{ghost:'rgba(255,102,41,.48)',star:'#ffe570'}
+    :null;
   const dx=look.dx||0,dy=look.dy||0,speed=Math.hypot(dx,dy),pace=Math.min(1,speed/190);
   const beat=time*11+team*2+(p.index||0),bob=Math.sin(beat)*pace*1.8+.85*Math.sin(time*3.2+team+(p.index||0));
   const dir=team===0?1:-1;
@@ -2327,12 +2920,20 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
 
   if(ghosts.length){
     c.save();
-    if(isSupreme)c.globalCompositeOperation='lighter';
+    const fancyGhost=isSupreme||isCollab||isSupAura||isMythAura||isColAura||coatSt.startsWith('mythic_');
+    if(fancyGhost)c.globalCompositeOperation='lighter';
     for(const g of ghosts){
-      if(isSupreme){
+      if(fancyGhost){
+        const fxP=getOutfitFxProfile(outfit);
+        const gCol=auraGhostFx?auraGhostFx.ghost:colFx?colFx.ghost:supFx?supFx.ghost:(fxP?.trail||'rgba(255,215,110,.45)');
+        const sCol=auraGhostFx?auraGhostFx.star:colFx?colFx.s2:supFx?supFx.slash1:(fxP?.ring||'#ffe885');
         c.globalAlpha=g.alpha*.48;
-        oval(c,g.x,g.y-14,22,26,supFx.ghost,supFx.slash1,1.6);
-        star(c,g.x,g.y-16,10*g.alpha,3.5*g.alpha,4,time*5,supFx.slash1,null);
+        oval(c,g.x,g.y-14,22,26,gCol,sCol,1.6);
+        if(isCollab||isColAura||auraGhostFx?.heart){
+          drawHeart(c,g.x,g.y-16,8*g.alpha,sCol,null);
+        } else {
+          star(c,g.x,g.y-16,10*g.alpha,3.5*g.alpha,4,time*5,sCol,null);
+        }
       } else {
         c.globalAlpha=g.alpha*.34;
         oval(c,g.x,g.y-12,18,22,coat);
@@ -2345,6 +2946,26 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
   const sy=dashing?.86:1-swing*.08+charge*.06;
 
   c.save();c.translate(p.x,p.y);
+
+  // High-tier movement acceleration speed-lines behind the player!
+  if(speed>135){
+    const fxP=getOutfitFxProfile(outfit);
+    if(fxP){
+      const moveAng=Math.atan2(dy,dx);
+      const boost=Math.min(1,(speed-135)/220)+(dashing?.5:0);
+      c.save();
+      c.globalCompositeOperation='lighter';
+      c.rotate(moveAng+Math.PI);
+      const lineCnt=fxP.tier>=2?4:3;
+      for(let li=0;li<lineCnt;li++){
+        const ly=(li-(lineCnt-1)/2)*10;
+        const len=(16+boost*26)*(0.75+0.25*Math.sin(time*18+li*2.1));
+        c.globalAlpha=Math.min(.75,boost*.55);
+        line(c,[[14,ly-10],[14+len,ly-10]],fxP.colors[li%fxP.colors.length],fxP.tier>=2?2.4:1.8);
+      }
+      c.restore();
+    }
+  }
 
   // Realistic directional ground shadow cast away from the glowing lantern!
   if(lightPos){
@@ -2375,6 +2996,8 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
   const isCustom=coatSt.startsWith('mythic_')||coatSt.startsWith('chibi_')||coatSt.startsWith('hero_');
   if(isSupreme){
     drawSupremeCharacter(c,coatSt,coat,coatAcc,time,beat,pace);
+  } else if(isCollab){
+    drawCollabCharacter(c,coatSt,time,beat,pace);
   } else if(isCustom){
     drawCustomCharacter(c,coatSt,coat,coatAcc,time,beat,pace);
   } else {
@@ -2446,7 +3069,10 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
     line(c,[[-9,-21],[-3,-24],[-4,-19],[0,-20]],cream,1.7);
   }
   if(outfit?.hat&&outfit.hat!=='default'&&outfit.hat!=='base'){
+    c.save();
+    if(isSupreme||isCustom||isCollab)c.translate(0,-4);
     drawHat(c,skinSpec(outfit.hat,t.shadow,'khandong',t.fringe),t,time);
+    c.restore();
   }
   c.restore();
 
@@ -2475,16 +3101,27 @@ export function drawPlayer(c,p,look,time,team,outfit={},feel=0,ghosts=[],lightPo
   const fanAng=ang+dir*(charge*.68-Math.sin(swing*Math.PI*.83)*1.34);
   if(swing>.02){
     c.save();c.globalCompositeOperation='lighter';
-    if(isSupreme){
+    if(isSupreme||isCollab||isSupFan||isMythFan||isColFan||coatSt.startsWith('mythic_')){
+      const fxP=getOutfitFxProfile(outfit);
+      const s1=fanSlashFx?fanSlashFx.s1:colFx?colFx.s1:supFx?supFx.slash1:(fxP?.colors?.[0]||'#fff5cf');
+      const s2=fanSlashFx?fanSlashFx.s2:colFx?colFx.s2:supFx?supFx.slash2:(fxP?.ring||'#ffd16b');
+      const s3=fanSlashFx?fanSlashFx.s3:colFx?colFx.s3:supFx?supFx.slash3:(fxP?.colors?.[2]||'#ff983c');
+      const isTier2=isSupreme||isCollab||isSupFan||isColFan;
+      const heartSlash=isCollab||isColFan||fanSlashFx?.heart;
       c.globalAlpha=swing*.85;
-      arc(c,0,-8,50,ang-1.08,ang+1.08,supFx.slash2,7*swing+2);
+      arc(c,0,-8,isTier2?50:46,ang-(isTier2?1.08:.98),ang+(isTier2?1.08:.98),s2,(isTier2?7:5.5)*swing+2);
       c.globalAlpha=swing*.75;
-      arc(c,0,-8,42,ang-.95,ang+.95,supFx.slash1,4.5*swing+1.4);
+      arc(c,0,-8,42,ang-.95,ang+.95,s1,4.5*swing+1.4);
       c.globalAlpha=swing*.58;
-      arc(c,0,-8,33,ang-.78,ang+.78,supFx.slash3,3.2*swing+1);
+      arc(c,0,-8,33,ang-.78,ang+.78,s3,3.2*swing+1);
       for(let s=-1;s<=1;s++){
+        if(!isTier2&&s===0)continue;
         const sa=ang+s*.62;
-        star(c,Math.cos(sa)*48,-8+Math.sin(sa)*48,9*swing,3*swing,4,time*9+s,supFx.slash1,null);
+        if(heartSlash){
+          drawHeart(c,Math.cos(sa)*48,-8+Math.sin(sa)*48,(isTier2?8:6)*swing,s===0?s3:s2,null);
+        } else {
+          star(c,Math.cos(sa)*48,-8+Math.sin(sa)*48,(isTier2?9:6.5)*swing,3*swing,4,time*9+s,s1,null);
+        }
       }
     } else {
       c.globalAlpha=swing*.64;

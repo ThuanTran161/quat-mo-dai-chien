@@ -77,6 +77,11 @@ export function makeAudio(mapId,settings={}) {
         tone(880,.18,.13*v,'triangle',.02,1320);
         brush(1100,.10,.12*v,1900,1.8);
         break;
+      case 'thunder':
+        tone(960,.14,.28*v,'sawtooth',0,220);
+        tone(1760,.16,.20*v,'triangle',.01,620);
+        brush(3200,.22,.34*v,640,.9);
+        break;
       case 'cyclone':
         brush(540,.22,.20*v,2150,2.2);
         tone(420,.18,.10*v,'sine',0,740);
