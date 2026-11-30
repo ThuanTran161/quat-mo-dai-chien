@@ -21,7 +21,7 @@ async function pack(){
   for(const id of ['noel','dinh','denlong','phaohoa'])css+=' .map[data-map="'+id+'"] .map-art{background-image:url('+await embed('map-'+id+'.jpg','image/jpeg')+')!important}';
   css+=' #portable-download,.portable [data-act="friends"],.portable [data-page="closet"],.portable .account{display:none}';
   const html=(await readFile(path.join(pub,'index.html'),'utf8'))
-    .replace('<body>','<body class="portable">').replace(/<link rel="manifest"[^>]+>/,'')
+    .replace('<body>','<body class="portable">').replace(/<link rel="manifest"[^>]+>/,'').replace(/<link rel="apple-touch-icon"[^>]+>/,'')
     .replaceAll('/icon.svg',await embed('icon.svg','image/svg+xml'))
     .replace('<link rel="stylesheet" href="/app.css">',()=>'<style>'+css+'</style><style data-qm-court>'+courtCss+'</style>')
     .replace('<script type="module" src="/app.mjs"></script>',()=>'<script>'+bundle.outputFiles[0].text.replace(/<\/script/gi,'<\\/script')+'</script>');

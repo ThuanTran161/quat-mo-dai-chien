@@ -8,6 +8,8 @@ const stamps=['🙏','☃','♛','☞','✋'];
 const svgBack='<svg class="qm-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
 const svgMenu='<svg class="qm-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const svgSmile='<svg class="qm-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1 1.5 2.2 2.2 3.5 2.2s2.5-.7 3.5-2.2"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/></svg>';
+const svgZoom='<svg class="qm-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8M11 8v6M8 11h6"/></svg>';
+const svgFull='<svg class="qm-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
 
 const tau=Math.PI*2,clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -79,6 +81,8 @@ const rectMarkup=`
     <div class="qm-action-row">
       <div class="qm-spirit-wrap" title="Thanh Khí Thế (Q để tung tuyệt chiêu)"><span class="qm-spirit-label">KHÍ</span><div class="qm-spirit-track"><div class="qm-spirit-fill"></div></div></div>
       <span class="qm-clock">1:30</span>
+      <button type="button" class="qm-btn qm-zoom" title="Đổi mức zoom sân đấu">${svgZoom}<span class="qm-zoom-txt">Gần</span></button>
+      <button type="button" class="qm-btn qm-full" aria-label="Toàn màn hình" title="Toàn màn hình">${svgFull}</button>
       <button type="button" class="qm-btn qm-settings" aria-label="Âm thanh và tùy chọn">${svgMenu}</button>
     </div>
   </header>
@@ -88,11 +92,15 @@ const rectMarkup=`
     <div class="qm-coach" hidden></div>
     <div class="qm-draft" hidden></div>
     <div class="qm-touch-pads">
-      <div class="qm-pad-group"><button type="button" class="qm-pad-btn qm-dash-btn">LƯỚT</button></div>
-      <div class="qm-pad-group"><button type="button" class="qm-pad-btn qm-feint-btn">NHỎ</button><button type="button" class="qm-pad-btn qm-ult-btn">CHIÊU</button></div>
+      <div class="qm-pad-arc">
+        <button type="button" class="qm-pad-btn qm-ult-btn">CHIÊU</button>
+        <button type="button" class="qm-pad-btn qm-feint-btn">NHỎ</button>
+        <button type="button" class="qm-pad-btn qm-dash-btn">LƯỚT</button>
+      </div>
     </div>
+    <div class="qm-rotate-tip" role="note"><span>Xoay ngang điện thoại để sân to hơn</span><button type="button" class="qm-rotate-close" aria-label="Ẩn">×</button></div>
   </div>
-  <footer class="qm-bottom"><span class="qm-map-label"></span><span class="qm-touch-hint"><span class="qm-mobile">Trái bước · Lướt · Phải quạt · Nhỏ / Chiêu</span><span class="qm-desktop">WASD bước & chỉnh góc · Shift lướt · Chuột/Space quạt · E/Chuột phải bỏ nhỏ · Q tuyệt chiêu</span></span><div class="qm-action-row"><button type="button" class="qm-btn qm-stickers">${svgSmile}<span>Biểu cảm</span></button></div><div class="qm-emotes" hidden></div></footer>
+  <footer class="qm-bottom"><span class="qm-map-label"></span><span class="qm-touch-hint"><span class="qm-mobile">Trái bước · Phải quạt · Lướt / Nhỏ / Chiêu</span><span class="qm-desktop">WASD bước & chỉnh góc · Shift lướt · Chuột/Space quạt · E/Chuột phải bỏ nhỏ · Q tuyệt chiêu</span></span><div class="qm-action-row"><button type="button" class="qm-btn qm-stickers">${svgSmile}<span>Biểu cảm</span></button></div><div class="qm-emotes" hidden></div></footer>
   <div class="qm-panel" hidden><div class="qm-card"></div></div>`;
 
 export function mountCourt(container,options={}) {
@@ -109,6 +117,7 @@ export function mountCourt(container,options={}) {
   const q=s=>root.querySelector(s), stage=q('.qm-stage'),canvas=q('canvas'),c=canvas.getContext('2d'),overlay=q('.qm-panel'),card=q('.qm-card');
   const dashBtn=q('.qm-dash-btn'), feintBtn=q('.qm-feint-btn'), ultBtn=q('.qm-ult-btn');
   const scoreEl=q('.qm-score'), clockEl=q('.qm-clock'), spiritWrap=q('.qm-spirit-wrap'), spiritFill=q('.qm-spirit-fill'), spiritLbl=q('.qm-spirit-label'), draftEl=q('.qm-draft');
+  const zoomBtn=q('.qm-zoom'), zoomTxt=q('.qm-zoom-txt'), fullBtn=q('.qm-full'), rotateTip=q('.qm-rotate-tip');
   const coarse=window.matchMedia('(pointer:coarse)').matches;
   const board=boardArt(mapId),levels={effects:.72,music:.38,stickers:.65,...savedLevels(),...options.audio};
   const sound=makeAudio(mapId,levels);sound.setMuted(!!levels.muted);
@@ -125,6 +134,13 @@ export function mountCourt(container,options={}) {
   let touchLeft=null,touchRight=null,feel=0,emoteDue=0,mutedStickers=false;
   let mousePos=null,mouseMovedAt=0,aimByKeys=true,keyAimY=0;
   let trauma=0,kickX=0,kickY=0,hitStop=0,camX=0,camY=0,camZoom=1;
+  const ZOOM_MODES=['focus','close','full'];
+  const ZOOM_LABELS={focus:'Gần',close:'Rất gần',full:'Toàn sân'};
+  let zoomMode='focus';
+  try{const z=localStorage.getItem('quatmo.court.zoom');if(ZOOM_MODES.includes(z))zoomMode=z;}catch{}
+  const syncZoomUi=()=>{zoomTxt.textContent=ZOOM_LABELS[zoomMode];zoomBtn.title='Góc nhìn: '+ZOOM_LABELS[zoomMode]+' (bấm để đổi)';};
+  syncZoomUi();
+  if(!document.documentElement.requestFullscreen)fullBtn.hidden=true;
   let mapFx={drumTop:0,drumBottom:0,drumX:500,sway:0,goalFlash:0,ballSquash:0,ringFlash:0,pillarTop:0,pillarBot:0,passFlash:0,passFrom:null,passTo:null};
   let wasChargeReady=false,chargeReadyAge=0,lastScoreText='',rallyPop=0,lastRally=0,lastDraftKey='';
   let toast='',toastUntil=0,lesson=0,lessonTime=0,advanceDue=0,tutorialCaught=false,peakCharge=0;
@@ -189,10 +205,12 @@ export function mountCourt(container,options={}) {
     dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(stageWidth*dpr);canvas.height=Math.round(stageHeight*dpr);
     if(phaser?.isBooted)phaser.scale.resize(canvas.width,canvas.height);
     canvas.style.width='100%';canvas.style.height='100%';
-    rad=Math.min(stageWidth/1100,stageHeight/640);
+    rad=Math.min(stageWidth/1044,stageHeight/586);
     ox=(stageWidth-W*rad)/2;oy=(stageHeight-H*rad)/2;
   }
   const observer=new ResizeObserver(resize);observer.observe(stage);resize();
+  on(window,'orientationchange',()=>setTimeout(resize,120));
+  if(window.visualViewport)on(window.visualViewport,'resize',resize);
   function showPanel(title,description){
     overlay.hidden=false;card.replaceChildren();
     const h=document.createElement('h2');h.textContent=title;card.append(h);
@@ -210,6 +228,20 @@ export function mountCourt(container,options={}) {
     card.append(button('Tiếp tục đấu',hidePanel),button('Rời sân',leave,'qm-btn qm-secondary'));
   }
   on(q('.qm-back'),'click',askLeave);
+  on(zoomBtn,'click',()=>{
+    sound.unlock();sound.fx('ui');
+    zoomMode=ZOOM_MODES[(ZOOM_MODES.indexOf(zoomMode)+1)%ZOOM_MODES.length];
+    try{localStorage.setItem('quatmo.court.zoom',zoomMode);}catch{}
+    syncZoomUi();say('Góc nhìn: '+ZOOM_LABELS[zoomMode],1.1);
+  });
+  on(fullBtn,'click',async()=>{
+    sound.unlock();sound.fx('ui');
+    try{
+      if(document.fullscreenElement){await document.exitFullscreen();}
+      else{await root.requestFullscreen();if(coarse)screen.orientation?.lock?.('landscape')?.catch?.(()=>{});}
+    }catch{}
+  });
+  on(q('.qm-rotate-close'),'click',()=>{rotateTip.hidden=true;});
   on(q('.qm-settings'),'click',()=>{
     if(ended)return;
     sound.fx('ui');
@@ -269,7 +301,7 @@ export function mountCourt(container,options={}) {
     e.preventDefault();sound.unlock();canvas.focus({preventScroll:true});
     try{canvas.setPointerCapture(e.pointerId)}catch{}
     const pt=worldPoint(e);pointers.add(e.pointerId);wasTouch=e.pointerType!=='mouse';
-    if(wasTouch&&pt.x<stageWidth*.47){
+    if(wasTouch&&pt.x<stageWidth*.44){
       if(!touchLeft)touchLeft={id:e.pointerId,...pt,sx:pt.x,sy:pt.y};return;
     }
     if(touchRight)return;
@@ -564,9 +596,19 @@ export function mountCourt(container,options={}) {
     const heat=Math.min(1,(state.rally||0)/10);
     const bScale=state.modifiers?.ballScale||1;
 
-    const targetCamX=mov?0:clamp((primaryBall.x-W/2)*.032,-16,16)*(side?-1:1);
-    const targetCamY=mov?0:clamp((primaryBall.y-H/2)*.032,-10,10);
-    const targetZoom=mov?1:(state.phase==='goal'?1.028:state.golden||state.lastLight?1.018:1+heat*.014);
+    const landscapeMobile=(coarse||wasTouch)&&stageWidth>stageHeight;
+    const baseZoom=zoomMode==='close'?(landscapeMobile?1.26:1.18):zoomMode==='full'?1:(landscapeMobile?1.14:1.08);
+    const targetZoom=mov?baseZoom:baseZoom*(state.phase==='goal'?1.03:state.golden||state.lastLight?1.02:1+heat*.015);
+    const meCam=state.players[localSeat];
+    const focusX=((primaryBall.x*.62+(meCam?meCam.x:W/2)*.38)-W/2)*(side?-1:1);
+    const focusY=(primaryBall.y*.62+(meCam?meCam.y:H/2)*.38)-H/2;
+    const extraPanX=Math.max(0,(1044*rad*camZoom-stageWidth)/2);
+    const extraPanY=Math.max(0,(586*rad*camZoom-stageHeight)/2);
+    const maxPanX=extraPanX+(baseZoom>1?18:14);
+    const maxPanY=extraPanY+(baseZoom>1?14:10);
+    const panGain=baseZoom>1?.56:.12;
+    const targetCamX=mov?0:clamp(focusX*rad*camZoom*panGain,-maxPanX,maxPanX);
+    const targetCamY=mov?0:clamp(focusY*rad*camZoom*panGain,-maxPanY,maxPanY);
     const camSmooth=Math.min(1,dt*6.5);
     camX=lerp(camX,targetCamX,camSmooth);camY=lerp(camY,targetCamY,camSmooth);
     camZoom=lerp(camZoom,targetZoom,Math.min(1,dt*4.5));
@@ -791,8 +833,13 @@ export function mountCourt(container,options={}) {
 
     // Virtual joysticks on touch devices
     if((coarse||wasTouch)&&!ended){
-      for(const [joystick,defaultX] of [[touchLeft,stageWidth*.15],[touchRight,stageWidth*.85]]){
-        const x=joystick?.sx??defaultX,y=joystick?.sy??(stageHeight*.72);
+      const isLand=stageWidth>stageHeight;
+      const sticks=[
+        [touchLeft,stageWidth*.13,stageHeight*(isLand?.72:.70)],
+        [touchRight,stageWidth*(isLand?.77:.80),stageHeight*(isLand?.46:.56)],
+      ];
+      for(const [joystick,defaultX,defaultY] of sticks){
+        const x=joystick?.sx??defaultX,y=joystick?.sy??defaultY;
         ring(c,x,y,29,'#233338',.42,3);ring(c,x,y,25,'#fff2d4',.62,2.2);
         if(joystick){const dx=joystick.x-x,dy=joystick.y-y,len=Math.hypot(dx,dy),f=Math.min(1,24/(len||1));ring(c,x+dx*f,y+dy*f,9,'#fff5d9',.95,3)}
       }
