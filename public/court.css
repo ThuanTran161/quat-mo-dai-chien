@@ -17,6 +17,9 @@
 .qm-hud-sep{width:1px;height:14px;background:rgba(255,240,205,.25);flex-shrink:0}
 .qm-clock{font-family:Headline,Vietnam,sans-serif;font-weight:900;font-synthesis:none;font-variant-numeric:tabular-nums;text-align:center;font-size:clamp(13px,1.5vw,16px);line-height:1;letter-spacing:.04em;color:#f3e7c9;min-width:38px;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .qm-clock.qm-hot{color:#ffd26b;text-shadow:0 0 10px rgba(255,140,66,.8);animation:qmPulse 1s ease-in-out infinite}
+.qm-ping{font-size:10.5px;font-weight:800;font-variant-numeric:tabular-nums;padding:2px 6px;border-radius:999px;background:rgba(10,18,24,.55);border:1px solid rgba(255,255,255,.18);color:#6ef5a8;letter-spacing:.02em;white-space:nowrap}
+.qm-ping.mid{color:#ffd666;border-color:rgba(255,214,102,.4)}
+.qm-ping.bad{color:#ff7860;border-color:rgba(255,120,96,.48)}
 @keyframes qmPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
 
 /* Compact translucent icon buttons */

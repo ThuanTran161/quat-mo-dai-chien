@@ -81,6 +81,42 @@ export function makeAudio(mapId,settings={}) {
         brush(540,.22,.20*v,2150,2.2);
         tone(420,.18,.10*v,'sine',0,740);
         break;
+      case 'lava':
+        tone(110,.26,.34*v,'sawtooth',0,290);
+        brush(1400,.28,.32*v,420,.85);
+        tone(520,.16,.14*v,'triangle',.04,880);
+        break;
+      case 'portal':
+        tone(520,.14,.20*v,'sine',0,1560);
+        tone(1320,.18,.16*v,'triangle',.05,660);
+        brush(1900,.14,.16*v,900,2.4);
+        break;
+      case 'bamboo':
+        tone(740,.08,.24*v,'triangle',0,480);
+        tone(1180,.07,.16*v,'sine',.01,840);
+        brush(2100,.05,.14*v,950,2.6);
+        break;
+      case 'star':
+        [0,4,7,12,16].forEach((n,i)=>tone(659*2**(n/12),.16,.13*v,'sine',i*.035));
+        break;
+      case 'powerup':
+        [0,4,7,12].forEach((n,i)=>tone(523*2**(n/12),.15,.16*v,'triangle',i*.04));
+        break;
+      case 'shield':
+        tone(330,.18,.30*v,'triangle',0,880);
+        tone(880,.24,.22*v,'sine',.03,1320);
+        brush(2400,.14,.22*v,720,1.5);
+        break;
+      case 'save':
+        tone(440,.14,.24*v,'triangle',0,880);
+        tone(880,.22,.22*v,'sine',.04,1320);
+        brush(1600,.12,.20*v,2800,1.4);
+        break;
+      case 'freeze':
+        tone(1480,.22,.18*v,'sine',0,740);
+        tone(1980,.26,.14*v,'triangle',.04,990);
+        brush(3200,.24,.22*v,1100,2.8);
+        break;
       case 'buff':
         [0,4,7,12].forEach((n,i)=>tone(440*2**(n/12),.18,.16*v,'sine',i*.055));
         break;
@@ -94,6 +130,11 @@ export function makeAudio(mapId,settings={}) {
         const pitch=1+power*.28+(counter?.18:0)+(pass?.12:0);
         brush(2600*pitch,.08+power*.03,(.38+power*.14)*v,740,1.0);
         tone(295*pitch,.09+power*.04,(.22+power*.12)*v,'triangle',0,132);
+        if(meta?.ult==='thienloi'){
+          brush(4200,.18,.34*v,900,.9);
+          tone(1760,.14,.22*v,'sawtooth',0,420);
+          tone(140,.22,.34*v,'sine',.02,52);
+        }
         if(power>=.65||hasUlt){
           tone(105,.18,.32*v,'sine',0,48);
           tone(587,.16,.16*v,'triangle',.015,440);
@@ -162,19 +203,24 @@ export function makeAudio(mapId,settings={}) {
       phaohoa:[0,4,3,4,2,4,1,2],
       tramsen:[0,2,3,4,3,2,1,0],
       dinhmay:[0,3,4,2,4,3,1,4],
+      nuilua:[0,0,3,2,4,3,2,1],
+      bienngoc:[4,3,2,0,2,3,4,2],
+      rungtre:[0,2,4,3,1,2,4,0],
+      cungtrang:[2,4,3,4,1,2,0,3],
     };
     const mel=melodies[mapId]||melodies.dinh;
-    const base=mapId==='noel'?293.66:mapId==='denlong'?246.94:mapId==='phaohoa'?277.18:mapId==='tramsen'?220:mapId==='dinhmay'?329.63:261.63;
+    const bases={noel:293.66,denlong:246.94,phaohoa:277.18,tramsen:220,dinhmay:329.63,nuilua:196,bienngoc:261.63,rungtre:293.66,cungtrang:349.23,dinh:261.63};
+    const base=bases[mapId]||261.63;
     const f=base*2**(SCALE[mel[note%8]]/12);
     if(note%8!==5){
-      const wave=mapId==='denlong'||mapId==='phaohoa'||mapId==='dinhmay'?'triangle':'sine';
+      const wave=['denlong','phaohoa','dinhmay','nuilua','rungtre'].includes(mapId)?'triangle':'sine';
       tone(f,.22,.068,wave,0,f,musicBus);
-      if(mapId==='noel'||mapId==='tramsen')tone(f*2,.14,.024,'sine',.015,f*2,musicBus);
-      else if(mapId==='denlong'||mapId==='phaohoa'||mapId==='dinhmay')tone(f*1.5,.16,.024,'sine',.03,f*1.49,musicBus);
-      else tone(f*2.005,.09,.018,'triangle',0,f*2,musicBus);
+      if(['noel','tramsen','bienngoc','cungtrang'].includes(mapId))tone(f*2,.15,.025,'sine',.015,f*2,musicBus);
+      else if(['denlong','phaohoa','dinhmay','rungtre'].includes(mapId))tone(f*1.5,.16,.024,'sine',.03,f*1.49,musicBus);
+      else tone(f*2.005,.09,.020,'triangle',0,f*2,musicBus);
     }
-    if(note%4===0)tone(mapId==='dinh'||mapId==='phaohoa'||mapId==='dinhmay'?96:108,.22,intense?.16:.11,'sine',0,56,musicBus);
-    if((intense||rally>=6)&&note%2===1)tone(mapId==='dinh'?680:840,.045,.032,'triangle',0,420,musicBus);
+    if(note%4===0)tone(['dinh','phaohoa','dinhmay','nuilua'].includes(mapId)?92:108,.22,intense?.16:.11,'sine',0,56,musicBus);
+    if((intense||rally>=6)&&note%2===1)tone(mapId==='dinh'||mapId==='nuilua'?680:840,.045,.032,'triangle',0,420,musicBus);
     note++;
   }
   return {

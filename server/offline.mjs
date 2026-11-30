@@ -18,7 +18,7 @@ async function pack(){
     define:{'import.meta.url':'window.location.href'},logLevel:'silent'});
   let css=await readFile(path.join(pub,'app.css'),'utf8');
   for(const [name,mime] of [['headline.ttf','font/ttf'],['body.ttf','font/ttf'],['festival.jpg','image/jpeg']])css=css.replace('/'+name,await embed(name,mime));
-  for(const id of ['noel','dinh','denlong','phaohoa','tramsen','dinhmay'])css+=' .map[data-map="'+id+'"] .map-art{background-image:url('+await embed('map-'+id+'.jpg','image/jpeg')+')!important}';
+  for(const id of ['noel','dinh','denlong','phaohoa','tramsen','dinhmay','nuilua','bienngoc','rungtre','cungtrang'])css+=' .map[data-map="'+id+'"] .map-art{background-image:url('+await embed('map-'+id+'.jpg','image/jpeg')+')!important}';
   css+=' #portable-download,.portable [data-act="friends"],.portable [data-page="closet"],.portable .account{display:none}';
   const html=(await readFile(path.join(pub,'index.html'),'utf8'))
     .replace('<body>','<body class="portable">').replace(/<link rel="manifest"[^>]+>/,'').replace(/<link rel="apple-touch-icon"[^>]+>/,'')

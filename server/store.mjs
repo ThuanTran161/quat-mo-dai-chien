@@ -19,6 +19,34 @@ export const items = [
   {id:'giap-rong',name:'Chiến giáp Kim Long',slot:'coat',style:'rong',color:'#c98c24',accent:'#c9332b',rarity:'legend',desc:'Giáp vảy rồng vàng óng và áo choàng đỏ',price:145},
   {id:'ho-ly',name:'Y phục Cửu Vĩ',slot:'coat',style:'holy',color:'#f5efe6',accent:'#d44337',rarity:'legend',desc:'Lễ phục linh hồ trắng đỏ kèm 3 đuôi cáo',price:165},
   {id:'dao',name:'Áo cánh đào',slot:'coat',style:'dao',color:'#d65e88',accent:'#ffdce8',rarity:'epic',desc:'Áo dài sắc đào thướt tha dải lụa xuân',price:0,level:3},
+  // 10 Skin Tuyệt Sắc (mythic) — tạo hình nhân vật mới + hiệu ứng động siêu cấp
+  {id:'mythic-phuong-hoang',name:'Phượng Hoàng Lửa',slot:'coat',style:'mythic_phoenix',color:'#e84528',accent:'#ffe169',rarity:'mythic',desc:'Chibi Phượng Hoàng cánh lửa vỗ rực rỡ & tàn tro vàng xoay quanh',price:240},
+  {id:'mythic-bach-ho',name:'Bạch Hổ Tinh Quân',slot:'coat',style:'mythic_tiger',color:'#f2f7ff',accent:'#48d5ff',rarity:'mythic',desc:'Chibi Bạch Hổ bờm sấm cùng cầu lôi điện lam xoay quỹ đạo',price:240},
+  {id:'mythic-thanh-long',name:'Thanh Long Ngự Thiên',slot:'coat',style:'mythic_dragon',color:'#1ea896',accent:'#ffe275',rarity:'mythic',desc:'Chibi Thanh Long sừng ngọc, dải mây rồng uốn lượn & Minh Châu',price:250},
+  {id:'mythic-hang-nga',name:'Thỏ Ngọc Hằng Nga',slot:'coat',style:'mythic_moonrabbit',color:'#fff5fa',accent:'#ffca5c',rarity:'mythic',desc:'Chibi Thỏ Ngọc tai dài, vầng trăng khuyết vàng & dải lụa tiên',price:250},
+  {id:'mythic-meo-than-tai',name:'Mèo Thần Tài Hoàng Kim',slot:'coat',style:'mythic_luckycat',color:'#f4b83a',accent:'#d93829',rarity:'mythic',desc:'Chibi Mèo Vàng vòng chuông đỏ & đồng xu kim nguyên bảo xoay',price:230},
+  {id:'mythic-ky-lan',name:'Kỳ Lân Ngũ Sắc',slot:'coat',style:'mythic_qilin',color:'#7d6cff',accent:'#63f5dc',rarity:'mythic',desc:'Chibi Kỳ Lân sừng pha lê ngũ sắc cùng sao lăng kính lấp lánh',price:260},
+  {id:'mythic-ho-ly-tinh',name:'Cửu Vĩ Thiên Hồ',slot:'coat',style:'mythic_ninefox',color:'#fff2f6',accent:'#ff5e8c',rarity:'mythic',desc:'Chibi Thiên Hồ 5 đuôi hoa anh đào xòe quạt & đèn linh hồn bay',price:255},
+  {id:'mythic-tinh-van',name:'Tinh Linh Ngân Hà',slot:'coat',style:'mythic_galaxy',color:'#3a3880',accent:'#8ae8ff',rarity:'mythic',desc:'Chibi Tinh Linh vũ trụ cùng hành tinh vòng sao & bụi ngân hà',price:265},
+  {id:'mythic-hac-de',name:'Hắc Đế Bóng Đêm',slot:'coat',style:'mythic_shadow',color:'#261c38',accent:'#ff4268',rarity:'mythic',desc:'Chibi Hắc Đế vương miện tím bay lơ lửng & đôi cánh hắc ảnh',price:265},
+  {id:'mythic-hoa-than',name:'Tiên Nữ Hoa Sen',slot:'coat',style:'mythic_lotusgod',color:'#ff8ab4',accent:'#7df5d4',rarity:'mythic',desc:'Chibi Hoa Thần khoác đài sen nở rộ & đom đóm ngọc bích vờn quanh',price:245},
+  // 10 Skin Chibi Thú Cưng dễ thương
+  {id:'chibi-shiba',name:'Cún Shiba Võ Sĩ',slot:'coat',style:'chibi_shiba',color:'#e89c46',accent:'#fff4dc',rarity:'epic',desc:'Chibi Shiba tai vểnh băng đô đỏ & đuôi xoăn vẫy cực cưng',price:115},
+  {id:'chibi-gau-truc',name:'Gấu Trúc Kungfu',slot:'coat',style:'chibi_panda',color:'#f7f7f2',accent:'#242830',rarity:'epic',desc:'Chibi Gấu Trúc mắt tròn đai tre xanh & bụng tròn đáng yêu',price:115},
+  {id:'chibi-capybara',name:'Capybara Trầm Tĩnh',slot:'coat',style:'chibi_capybara',color:'#b07b4f',accent:'#ff9c2a',rarity:'legend',desc:'Chibi Capybara đội trái quýt chín trên đầu đầy khí chất thiền',price:145},
+  {id:'chibi-ech-xanh',name:'Ếch Cốm Mũ Lá',slot:'coat',style:'chibi_frog',color:'#5cc969',accent:'#ffe47a',rarity:'epic',desc:'Chibi Ếch Cốm mắt long lanh khoác áo lá sen giọt sương',price:105},
+  {id:'chibi-chim-canh-cut',name:'Cánh Cụt Hoàng Đế',slot:'coat',style:'chibi_penguin',color:'#2e4663',accent:'#ffae3b',rarity:'epic',desc:'Chibi Cánh Cụt quàng khăn vàng ấm áp vỗ cánh lạch bạch',price:110},
+  {id:'chibi-meo-tam-the',name:'Mèo Tam Thể Nhẫn Giả',slot:'coat',style:'chibi_calico',color:'#fff4e6',accent:'#e06d38',rarity:'epic',desc:'Chibi Mèo Tam Thể khăn choàng ninja đỏ bay phấp phới',price:120},
+  {id:'chibi-tho-hong',name:'Thỏ Dâu Tây',slot:'coat',style:'chibi_bunny',color:'#ff9eb8',accent:'#fff4f8',rarity:'epic',desc:'Chibi Thỏ Hồng tai dài cổ áo lá dâu & đuôi bông trắng',price:110},
+  {id:'chibi-ong-mat',name:'Ong Mật Tí Hon',slot:'coat',style:'chibi_bee',color:'#f7c531',accent:'#2e241b',rarity:'epic',desc:'Chibi Ong Mật sọc vàng đen, cánh mỏng rung rinh & râu nhún',price:105},
+  {id:'chibi-ca-heo',name:'Cá Heo Sóng Biển',slot:'coat',style:'chibi_dolphin',color:'#4cb5e6',accent:'#d9f7ff',rarity:'legend',desc:'Chibi Cá Heo đội mũ bong bóng nước & vòng ngọc trai sáng',price:135},
+  {id:'chibi-soc-bay',name:'Sóc Đuôi Xù',slot:'coat',style:'chibi_squirrel',color:'#c96c38',accent:'#ffe4b5',rarity:'epic',desc:'Chibi Sóc rừng với chiếc đuôi xù khổng lồ nhảy tung tăng',price:115},
+  // 5 Skin Anh Hùng Dân Gian & Cơ Giáp
+  {id:'hero-son-tinh',name:'Sơn Tinh Đại Thần',slot:'coat',style:'hero_sontinh',color:'#3e7d5e',accent:'#e8b954',rarity:'legend',desc:'Chibi Sơn Tinh giáp ngọc núi đá cùng mây rừng hộ thể',price:155},
+  {id:'hero-thuy-tinh',name:'Thủy Tinh Hải Vương',slot:'coat',style:'hero_thuytinh',color:'#23789c',accent:'#7df0e6',rarity:'legend',desc:'Chibi Thủy Tinh giáp san hô sóng biển & vương miện đinh ba',price:155},
+  {id:'hero-thanh-giong',name:'Tráng Sĩ Gióng Thép',slot:'coat',style:'hero_thanhgiong',color:'#59697a',accent:'#d93b2b',rarity:'legend',desc:'Chibi Thánh Gióng giáp sắt tre ngà & chỏm lông đỏ oai phong',price:165},
+  {id:'hero-cuoi-trang',name:'Chú Cuội Cung Trăng',slot:'coat',style:'hero_cuoi',color:'#3c548c',accent:'#ffe17d',rarity:'epic',desc:'Chibi Chú Cuội áo choàng lá đa & đèn lồng trăng treo hông',price:125},
+  {id:'hero-robot-tre',name:'Cơ Giáp Tre Vàng',slot:'coat',style:'hero_mecha',color:'#c99c42',accent:'#4ff0e8',rarity:'legend',desc:'Chibi Robot giáp tre công nghệ kính phát sáng & động cơ tia lửa',price:175},
   // Quạt (fan)
   {id:'tre',name:'Quạt mo tre',slot:'fan',style:'tre',color:'#eab26c',accent:'#8c5a32',rarity:'basic',desc:'Quạt mo tre mộc mạc đầy uy lực',price:0},
   {id:'sen',name:'Quạt cánh sen',slot:'fan',style:'sen',color:'#e87a96',accent:'#fff0f5',rarity:'fine',desc:'Tạo hình đóa sen nở nhiều cánh mềm mại',price:45},
@@ -49,7 +77,7 @@ const formatUser = u => u ? { ...u, guest: !u.username, level: 1 + Math.floor(u.
 
 function validateBotPayload(id, b) {
   if (b.owner !== id) fail('Phiên người chơi đã thay đổi.', 409);
-  if (!/^[a-f0-9-]{36}$/i.test(b.localId) || !['noel', 'dinh', 'denlong', 'phaohoa', 'tramsen', 'dinhmay'].includes(b.mapId)
+  if (!/^[a-f0-9-]{36}$/i.test(b.localId) || !['noel', 'dinh', 'denlong', 'phaohoa', 'tramsen', 'dinhmay', 'nuilua', 'bienngoc', 'rungtre', 'cungtrang'].includes(b.mapId)
     || !Array.isArray(b.score) || b.score.length !== 2
     || !b.score.every(x => Number.isInteger(x) && x >= 0 && x <= 5)
     || ![0, 1].includes(b.winner) || b.score[b.winner] <= b.score[1 - b.winner]) {
@@ -59,6 +87,11 @@ function validateBotPayload(id, b) {
   if (!Number.isFinite(when) || when > Date.now() + 300000) fail('Ngày đấu chưa hợp lệ.');
   return new Date(when).toISOString();
 }
+export const DAILY_QUESTS = Object.freeze([
+  { id: 'win2', title: 'Thắng 2 trận bất kỳ', target: 2, coins: 60, xp: 30 },
+  { id: 'rally6', title: 'Đạt chuỗi chạm (rally) từ 6+', target: 1, coins: 50, xp: 25 },
+  { id: 'ult2', title: 'Tung Tuyệt Chiêu 2 lần', target: 2, coins: 50, xp: 25 },
+]);
 function storyReward(b) {
   const st = STORY_CHAPTERS.find(c => c.stage === b.storyStage && c.mapId === b.mapId);
   if (!st || b.winner !== 0) return { coins: 0, xp: 0 };
@@ -78,6 +111,7 @@ export function openStore(file) {
     CREATE TABLE IF NOT EXISTS results(match_id TEXT REFERENCES matches,user_id TEXT REFERENCES users,opponent TEXT,scored INTEGER,against INTEGER,won INTEGER,coins INTEGER,xp INTEGER, PRIMARY KEY(match_id,user_id));
     CREATE INDEX IF NOT EXISTS history_user ON results(user_id);
     CREATE TABLE IF NOT EXISTS bot_history(user_id TEXT REFERENCES users,local_id TEXT,map TEXT,scored INTEGER,against INTEGER,won INTEGER,played_at TEXT,PRIMARY KEY(user_id,local_id));
+    CREATE TABLE IF NOT EXISTS daily_claims(user_id TEXT REFERENCES users,claim_key TEXT,PRIMARY KEY(user_id,claim_key));
   `);
   db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
   const get=(sql,...args)=>db.prepare(sql).get(...args);
@@ -94,7 +128,8 @@ export function openStore(file) {
     });return id;
   }
   const equipped=id=>Object.fromEntries(all('SELECT slot,item_id FROM outfits WHERE user_id=?',id).map(r=>[r.slot,r.item_id]));
-  function profile(id){return {user:id?user(id):null,inventory:id?all('SELECT item_id FROM inventory WHERE user_id=?',id).map(r=>r.item_id):[],items,equipped:id?equipped(id):{}};}
+  const todayClaims=id=>{const pre=new Date().toISOString().slice(0,10)+':';return all('SELECT claim_key FROM daily_claims WHERE user_id=? AND claim_key LIKE ?',id,pre+'%').map(r=>r.claim_key.slice(pre.length));};
+  function profile(id){return {user:id?user(id):null,inventory:id?all('SELECT item_id FROM inventory WHERE user_id=?',id).map(r=>r.item_id):[],items,equipped:id?equipped(id):{},dailyQuests:DAILY_QUESTS,dailyClaims:id?todayClaims(id):[]};}
   async function register(id,username,password,name){
     if(!/^[a-z0-9_]{3,24}$/.test(username)||typeof password!=='string'||password.length<8||password.length>128)fail('Tên tài khoản cần 3–24 ký tự a–z, 0–9 hoặc _. Mật khẩu cần 8–128 ký tự.');
     if(id&&!user(id)?.guest)fail('Bạn đã có tài khoản.');
@@ -144,9 +179,20 @@ export function openStore(file) {
       }
     }
   }
+  function claimQuest(id,questId){
+    const q=DAILY_QUESTS.find(x=>x.id===questId);
+    if(!q)fail('Nhiệm vụ không tồn tại.');
+    const key=new Date().toISOString().slice(0,10)+':'+q.id;
+    const res=run('INSERT OR IGNORE INTO daily_claims VALUES(?,?)',id,key);
+    if(!res.changes)fail('Bạn đã nhận thưởng nhiệm vụ này hôm nay rồi.',409);
+    run('UPDATE users SET coins=coins+?,xp=xp+? WHERE id=?',q.coins,q.xp,id);
+    const cur=user(id);
+    for(const it of items.filter(it=>it.level&&cur&&it.level<=cur.level))run('INSERT OR IGNORE INTO inventory VALUES(?,?)',id,it.id);
+    return profile(id);
+  }
   function history(id){return all(`SELECT m.id,m.map as mapId,m.finished as playedAt,m.reason,r.opponent,r.scored,r.against,r.won,r.coins,r.xp,'online' as mode FROM results r JOIN matches m ON m.id=r.match_id WHERE r.user_id=?
     UNION ALL SELECT local_id,map,played_at,'practice','Máy',scored,against,won,0,0,'bot' FROM bot_history WHERE user_id=? ORDER BY playedAt DESC LIMIT 60`,id,id);}
-  return {kind:'sqlite',db,close:()=>db.close(),user,guest,profile,register,login,session,fromToken,revoke,shop,finish,botResult,history};
+  return {kind:'sqlite',db,close:()=>db.close(),user,guest,profile,register,login,session,fromToken,revoke,shop,finish,botResult,claimQuest,history};
 }
 
 export async function openPostgresStore(connectionString, opts = {}) {
@@ -213,6 +259,11 @@ export async function openPostgresStore(connectionString, opts = {}) {
       played_at TEXT,
       PRIMARY KEY(user_id, local_id)
     );
+    CREATE TABLE IF NOT EXISTS daily_claims(
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      claim_key TEXT NOT NULL,
+      PRIMARY KEY(user_id, claim_key)
+    );
   `);
   await pool.query('DELETE FROM sessions WHERE expires < $1', [Date.now()]);
 
@@ -250,17 +301,21 @@ export async function openPostgresStore(connectionString, opts = {}) {
   }
 
   async function profile(id) {
-    if (!id) return { user: null, inventory: [], items, equipped: {} };
-    const [u, inv, out] = await Promise.all([
+    if (!id) return { user: null, inventory: [], items, equipped: {}, dailyQuests: DAILY_QUESTS, dailyClaims: [] };
+    const pre = new Date().toISOString().slice(0, 10) + ':';
+    const [u, inv, out, cl] = await Promise.all([
       user(id),
       pool.query('SELECT item_id FROM inventory WHERE user_id=$1', [id]),
       pool.query('SELECT slot,item_id FROM outfits WHERE user_id=$1', [id]),
+      pool.query('SELECT claim_key FROM daily_claims WHERE user_id=$1 AND claim_key LIKE $2', [id, pre + '%']),
     ]);
     return {
       user: u,
       inventory: inv.rows.map(r => r.item_id),
       items,
       equipped: Object.fromEntries(out.rows.map(r => [r.slot, r.item_id])),
+      dailyQuests: DAILY_QUESTS,
+      dailyClaims: cl.rows.map(r => r.claim_key.slice(pre.length)),
     };
   }
 
@@ -377,6 +432,19 @@ export async function openPostgresStore(connectionString, opts = {}) {
       }
     }
   }
+  async function claimQuest(id, questId) {
+    const q = DAILY_QUESTS.find(x => x.id === questId);
+    if (!q) fail('Nhiệm vụ không tồn tại.');
+    const key = new Date().toISOString().slice(0, 10) + ':' + q.id;
+    const ins = await pool.query('INSERT INTO daily_claims(user_id,claim_key) VALUES($1,$2) ON CONFLICT DO NOTHING', [id, key]);
+    if (!ins.rowCount) fail('Bạn đã nhận thưởng nhiệm vụ này hôm nay rồi.', 409);
+    await pool.query('UPDATE users SET coins=coins+$1,xp=xp+$2 WHERE id=$3', [q.coins, q.xp, id]);
+    const cur = await getUser(pool, id);
+    for (const it of items.filter(it => it.level && cur && it.level <= cur.level)) {
+      await pool.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [id, it.id]);
+    }
+    return profile(id);
+  }
 
   async function history(id) {
     const { rows } = await pool.query(`
@@ -390,7 +458,7 @@ export async function openPostgresStore(connectionString, opts = {}) {
     return rows;
   }
 
-  return { kind: 'postgres', pool, close: () => pool.end(), user, guest, profile, register, login, session, fromToken, revoke, shop, finish, botResult, history };
+  return { kind: 'postgres', pool, close: () => pool.end(), user, guest, profile, register, login, session, fromToken, revoke, shop, finish, botResult, claimQuest, history };
 }
 
 export async function createStore({ databaseUrl, dbPath }) {

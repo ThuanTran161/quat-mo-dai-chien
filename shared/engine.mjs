@@ -15,12 +15,25 @@ export const MAPS = Object.freeze([
   { id: 'phaohoa', name: 'Hội Pháo Hoa', theme: 'firework', description: 'Xuyên vòng lửa giữa sân kích hoạt Đèn Pháo, bật trụ đèn đá mở góc hiểm.' },
   { id: 'tramsen', name: 'Đầm Sen Trăng Vàng', theme: 'lotus', description: 'Hai lá sen đàn hồi trên mặt hồ bật nảy đèn tăng tốc đầy bất ngờ.' },
   { id: 'dinhmay', name: 'Đỉnh Mây Thần Gió', theme: 'cloud', description: 'Hai mắt lốc xoáy giữa đỉnh mây bẻ cong đường đèn theo quỹ đạo xoắn.' },
+  { id: 'nuilua', name: 'Núi Lửa Rồng Thiêng', theme: 'volcano', description: 'Hai mạch dung nham phun trào theo nhịp — đốt cháy và tăng tốc đèn khi bay ngang.' },
+  { id: 'bienngoc', name: 'Biển Ngọc Thủy Cung', theme: 'ocean', description: 'Thủy triều đẩy nhẹ đường đèn cùng 2 Ngọc Trai dịch chuyển tức thời xuyên sân.' },
+  { id: 'rungtre', name: 'Rừng Tre Kiếm Đạo', theme: 'bamboo', description: 'Hai cọc tre đàn hồi trượt dọc đổi góc liên tục, tạo đường quạt bật biến ảo.' },
+  { id: 'cungtrang', name: 'Cung Trăng Đêm Rằm', theme: 'moon', description: 'Trọng lực Trăng Rằm uốn cong quỹ đạo đèn giữa sân kèm Sao Băng nạp Khí Thế.' },
 ]);
 
 export const ULTS = Object.freeze([
   { id: 'batieu', name: 'Quạt Ba Tiêu', short: 'Ba Tiêu', desc: 'Quạt bão lửa đạt tốc độ tối đa với tầm đón rộng hơn.' },
   { id: 'phanthan', name: 'Phân Thân Đèn', short: 'Phân Thân', desc: 'Tạo thêm 1 quả đèn ảo ảnh bay đối xứng đánh lừa đối thủ.' },
   { id: 'locxoay', name: 'Cơn Lốc Xoáy', short: 'Lốc Xoáy', desc: 'Truyền độ xoáy cực đại làm đèn bẻ ngoặt quỹ đạo giữa sân.' },
+  { id: 'thienloi', name: 'Thiên Lôi Giáng', short: 'Thiên Lôi', desc: 'Phóng tia sét xuyên thẳng siêu tốc vượt ngưỡng tối đa.' },
+  { id: 'bangphong', name: 'Băng Phong Trấn', short: 'Băng Phong', desc: 'Đóng băng làm chậm đối thủ 45% và tung đường đèn băng xoáy lạnh.' },
+]);
+
+export const POWERUPS = Object.freeze([
+  { id: 'speed', name: 'Thần Tốc', color: '#5df5e2', desc: '+28% tốc chạy & hồi Lướt ngay' },
+  { id: 'giant', name: 'Quạt Thần', color: '#ffd95e', desc: '+30% tầm với quạt & +35% Khí' },
+  { id: 'shield', name: 'Khiên Trấn Gôn', color: '#64f09d', desc: 'Chặn tự động 1 cú sút sắp vào gôn' },
+  { id: 'flame', name: 'Hỏa Cầu', color: '#ff6e42', desc: 'Đèn bốc cháy tăng 25% tốc độ tức thì' },
 ]);
 
 export const BUFF_CARDS = Object.freeze([
@@ -91,6 +104,46 @@ export const ARCADE_STAGES = Object.freeze([
     mission: { id: 'power3', text: 'Tung ít nhất 3 cú Quạt Mạnh', bonusCoins: 60 },
     rewardCoins: 100,
   },
+  {
+    stage: 7, id: 'ch7', title: 'Chương 7 · Hỏa Diệm Long Cốc', name: 'Phượng Hoàng Lửa',
+    mapId: 'nuilua', difficulty: 'hard', ult: 'batieu', targetScore: 3, draftBuffs: true,
+    subtitle: 'Canh nhịp mạch dung nham phun trào để đốt đèn cực mạnh',
+    bossOutfit: { coat: 'mythic-phuong-hoang', fan: 'ba-tieu', aura: 'hao-quang-lua' },
+    intro: 'Khi 6 mảnh gió hợp nhất, khe nứt Hỏa Diệm mở ra. Phượng Hoàng Lửa dang rộng đôi cánh rực cháy: "Muốn bước vào Tứ Linh Điện, hãy chịu đựng ngọn lửa vĩnh hằng của ta!"',
+    victory: 'Phượng Hoàng thu cánh lửa, tặng bạn Lông Vũ Bất Diệt và mở đường xuống đáy Biển Ngọc Thủy Cung.',
+    mission: { id: 'power2', text: 'Tung ít nhất 2 cú Quạt Mạnh', bonusCoins: 50 },
+    rewardCoins: 65,
+  },
+  {
+    stage: 8, id: 'ch8', title: 'Chương 8 · Thủy Cung Ngọc Trai', name: 'Thủy Tinh Hải Vương',
+    mapId: 'bienngoc', difficulty: 'hard', ult: 'bangphong', targetScore: 3, draftBuffs: true,
+    subtitle: 'Bắt bài Ngọc Trai dịch chuyển tức thời giữa thủy triều',
+    bossOutfit: { coat: 'hero-thuy-tinh', fan: 'bang', aura: 'hao-quang-tuyet' },
+    intro: 'Dưới đáy biển ngọc lấp lánh, Thủy Tinh gõ kích sóng: "Đèn vào Ngọc Trai trên sẽ vọt ra dưới! Nhắm mà đỡ nổi thủy triều của bản vương không!"',
+    victory: 'Thủy triều lặng sóng, Thủy Tinh gật đầu kính phục, chỉ lối lên Rừng Tre Kiếm Đạo phía Đông.',
+    mission: { id: 'catch3', text: 'Đón Gọn thành công 3 lần', bonusCoins: 55 },
+    rewardCoins: 75,
+  },
+  {
+    stage: 9, id: 'ch9', title: 'Chương 9 · Rừng Tre Kiếm Khí', name: 'Bạch Hổ Tinh Quân',
+    mapId: 'rungtre', difficulty: 'boss', ult: 'thienloi', targetScore: 4, draftBuffs: true,
+    subtitle: 'Cọc tre di chuyển che góc sút cùng tuyệt chiêu Thiên Lôi',
+    bossOutfit: { coat: 'mythic-bach-ho', fan: 'trong-dong', aura: 'hao-quang-rong' },
+    intro: 'Sấm rền giữa rừng tre xanh thẳm. Bạch Hổ Tinh Quân vung quạt Trống Đồng tạo tia chớp lam: "Cọc tre đổi góc từng giây — chậm nửa nhịp là ăn sét ngay!"',
+    victory: 'Bạch Hổ cười vang tán thưởng: "Kiếm ý quạt mo quả nhiên bất phàm! Chỉ còn Cung Trăng Đêm Rằm đang đợi ngươi."',
+    mission: { id: 'rally6', text: 'Đạt chuỗi chạm (rally) từ 6 trở lên', bonusCoins: 65 },
+    rewardCoins: 90,
+  },
+  {
+    stage: 10, id: 'ch10', title: 'Chương 10 · Đêm Rằm Cung Trăng', name: 'Thỏ Ngọc Hằng Nga',
+    mapId: 'cungtrang', difficulty: 'boss', ult: 'phanthan', targetScore: 5, draftBuffs: true,
+    subtitle: 'Trọng lực Trăng Rằm uốn cong đường đèn và Sao Băng nạp Khí',
+    bossOutfit: { coat: 'mythic-hang-nga', fan: 'nguyet-luong', aura: 'hao-quang-hoa' },
+    intro: 'Dưới vầng trăng rằm khổng lồ và gốc đa ngàn năm, Thỏ Ngọc Hằng Nga mỉm cười nhẹ nhàng: "Chào Truyền Nhân Trấn Phong. Hãy cùng ta dệt nên điệu quạt rực rỡ nhất đêm hội nhé!"',
+    victory: 'Ánh trăng và sao băng bừng sáng khắp nhân gian! Bạn đã chinh phục trọn vẹn 10 cõi — Danh hiệu Chí Tôn Quạt Mo chính thức thuộc về bạn!',
+    mission: { id: 'ult2', text: 'Tung Tuyệt Chiêu ít nhất 2 lần', bonusCoins: 85 },
+    rewardCoins: 150,
+  },
 ]);
 export const STORY_CHAPTERS = ARCADE_STAGES;
 
@@ -113,6 +166,17 @@ export const CYCLONES = Object.freeze([
   { x: W / 2, y: 150, r: 80, dir: 1 },
   { x: W / 2, y: H - 150, r: 80, dir: -1 },
 ]);
+export const LAVA_VENTS = Object.freeze([
+  { x: 375, y: 155, r: 44 },
+  { x: 625, y: H - 155, r: 44 },
+]);
+export const PEARL_PORTALS = Object.freeze([
+  { x: W / 2, y: 118, r: 26 },
+  { x: W / 2, y: H - 118, r: 26 },
+]);
+export const BAMBOO_X = Object.freeze([395, 605]);
+export const BAMBOO_R = 16;
+export const MOON_WELL = Object.freeze({ x: W / 2, y: H / 2, r: 108 });
 
 const MOVE_SPEED = 330;
 const DASH_SPEED = 740;
@@ -136,12 +200,13 @@ function sanitizeModifiers(m = {}) {
   const scaleRaw = Number(m?.ballScale);
   const ballScale = scaleRaw === 0.68 || scaleRaw === 1.55 ? scaleRaw : 1;
   const targetRaw = Number(m?.targetScore);
-  const targetScore = targetRaw === 5 ? 5 : 3;
+  const targetScore = targetRaw === 5 ? 5 : targetRaw === 4 ? 4 : 3;
   return {
     doubleBall: m?.doubleBall === true,
     ballScale,
     targetScore,
     draftBuffs: m?.draftBuffs === true,
+    powerups: m?.powerups !== false,
   };
 }
 
@@ -154,6 +219,7 @@ function makeBall(x = W / 2, y = H / 2) {
     x, y, vx: 0, vy: 0, spin: 0,
     heldBy: -1, lastTouch: -1, lastTouchTeam: -1,
     firework: false, feint: false, ult: null,
+    portalCd: 0, lavaCd: 0,
   };
 }
 
@@ -179,6 +245,7 @@ function newPlayer(index, teamSize = 1, ultType = 'batieu', prev = null) {
     ultType: prev ? prev.ultType : validUlt(ultType),
     ultArmed: false,
     buffs: prev ? [...prev.buffs] : [],
+    frozen: 0, boostTimer: 0, wideTimer: 0,
   };
 }
 
@@ -226,6 +293,13 @@ export function createGame({ mapId = 'noel', seed = 1, teamSize = 1, modifiers =
     rally: 0, lastScorer: -1, events: [], eventId: 0,
     wind: validMap === 'denlong' ? Math.sin(originalSeed % 4) : 0,
     ringY: validMap === 'phaohoa' ? H / 2 + Math.sin(originalSeed % 5) * 95 : H / 2,
+    lavaPhase: 0,
+    tide: 0,
+    bambooY: [175, H - 175],
+    starOrb: null,
+    powerup: null,
+    nextPowerupAt: 6.5,
+    shields: [false, false],
     draft: null,
     stats: { maxRally: 0, catches: [0, 0], powerHits: [0, 0], ults: [0, 0], feints: [0, 0], maxSpeed: 0 },
   };
@@ -237,6 +311,9 @@ function resetForServe(state, time) {
   state.rally = 0;
   state.draft = null;
   state.decoys = [];
+  state.powerup = null;
+  state.starOrb = null;
+  state.nextPowerupAt = state.elapsed + 5.5;
   state.players = state.players.map((p, i) => newPlayer(i, state.teamSize || 1, p.ultType, p));
   Object.assign(state.ball, makeBall(W / 2, state.modifiers?.doubleBall ? H / 2 - 42 : H / 2));
   state.extraBalls = state.modifiers?.doubleBall ? [makeBall(W / 2, H / 2 + 42)] : [];
@@ -339,6 +416,9 @@ function movePlayer(p, input, dt, carrying, state) {
   if (length > 1) { mx /= length; my /= length; }
   p.dashCd = Math.max(0, (p.dashCd || 0) - dt);
   p.dash = Math.max(0, (p.dash || 0) - dt);
+  p.frozen = Math.max(0, (p.frozen || 0) - dt);
+  p.boostTimer = Math.max(0, (p.boostTimer || 0) - dt);
+  p.wideTimer = Math.max(0, (p.wideTimer || 0) - dt);
   if (input.dash === true && p.dashCd === 0 && !carrying && state && state.phase === 'play') {
     let dx = mx, dy = my;
     const dl = Math.hypot(dx, dy);
@@ -358,11 +438,14 @@ function movePlayer(p, input, dt, carrying, state) {
     emit(state, 'dash', p.team, p.x, p.y, { actor: p.index });
   }
   if (p.dash > 0) {
-    p.vx = p.dashX * DASH_SPEED;
-    p.vy = p.dashY * DASH_SPEED;
+    const fMult = p.frozen > 0 ? 0.65 : 1;
+    p.vx = p.dashX * DASH_SPEED * fMult;
+    p.vy = p.dashY * DASH_SPEED * fMult;
   } else {
     const buffSpeed = hasBuff(p, 'fastDash') ? 1.14 : 1;
-    const speed = MOVE_SPEED * buffSpeed * (p.holding || carrying ? 0.58 : 1);
+    const boostMult = p.boostTimer > 0 ? 1.28 : 1;
+    const freezeMult = p.frozen > 0 ? 0.55 : 1;
+    const speed = MOVE_SPEED * buffSpeed * boostMult * freezeMult * (p.holding || carrying ? 0.58 : 1);
     const smooth = Math.min(1, dt * 19);
     p.vx += (mx * speed - p.vx) * smooth;
     p.vy += (my * speed - p.vy) * smooth;
@@ -382,6 +465,7 @@ function movePlayer(p, input, dt, carrying, state) {
 function fanReach(p) {
   let r = FAN_REACH;
   if (hasBuff(p, 'wideFan')) r *= 1.18;
+  if ((p.wideTimer || 0) > 0) r *= 1.30;
   if (p.ultArmed && p.ultType === 'batieu') r *= 1.34;
   return r;
 }
@@ -448,17 +532,22 @@ function fire(state, p, b, caught) {
   const ultUsed = !feint && p.ultArmed ? p.ultType : null;
   const counter = !feint && caught && p.pocketTime >= 0.08 && p.pocketTime <= 0.36;
   const passCombo = !feint && (state.teamSize || 1) > 1 && b.lastTouchTeam === p.team && b.lastTouch !== p.index;
+  const nearOwnGoal = p.team === 0 ? b.x < 145 : b.x > W - 145;
+  const epicSave = !feint && !caught && nearOwnGoal && incoming >= 500 && b.vx * facing(p.team) < -180;
 
   let speed;
   if (feint) {
     speed = 248;
   } else if (ultUsed === 'batieu') {
     speed = MAX_SHOT;
+  } else if (ultUsed === 'thienloi') {
+    speed = Math.round(MAX_SHOT * 1.08);
   } else {
     const counterBonus = counter ? 115 : 0;
     const passBonus = passCombo ? 145 : 0;
+    const saveBonus = epicSave ? 85 : 0;
     speed = clamp((caught ? 330 : 410) + Math.min(170, incoming * 0.24)
-      + (caught ? 405 : 355) * power + counterBonus + passBonus, 300, MAX_SHOT);
+      + (caught ? 405 : 355) * power + counterBonus + passBonus + saveBonus, 300, MAX_SHOT);
   }
 
   const spinMult = hasBuff(p, 'superSpin') ? 1.65 : 1;
@@ -466,6 +555,15 @@ function fire(state, p, b, caught) {
   if (ultUsed === 'locxoay') {
     const sign = Math.abs(lateral) > 10 ? Math.sign(lateral) : (p.y < H / 2 ? 1 : -1);
     b.spin = sign * 2.35;
+  } else if (ultUsed === 'thienloi') {
+    b.spin = 0;
+  } else if (ultUsed === 'bangphong') {
+    const sign = Math.abs(lateral) > 10 ? Math.sign(lateral) : (p.y < H / 2 ? 1 : -1);
+    b.spin = sign * 1.75;
+    for (const foe of state.players) {
+      if (foe.team !== p.team) foe.frozen = 2.8;
+    }
+    emit(state, 'freeze', p.team, b.x, b.y);
   } else if (feint) {
     b.spin = clamp(lateral / 260, -1, 1) * 0.45;
   } else {
@@ -504,7 +602,8 @@ function fire(state, p, b, caught) {
   p.bufferedFeint = false;
   state.rally++;
 
-  if (!ultUsed) addSpirit(p, counter ? 26 : passCombo ? 20 : feint ? 10 : 14);
+  if (!ultUsed) addSpirit(p, epicSave ? 28 : counter ? 26 : passCombo ? 20 : feint ? 10 : 14);
+  if (epicSave) emit(state, 'save', p.team, b.x, b.y);
   if (state.stats) {
     state.stats.maxRally = Math.max(state.stats.maxRally, state.rally);
     state.stats.maxSpeed = Math.max(state.stats.maxSpeed, Math.round(speed));
@@ -565,9 +664,14 @@ function advanceSingleBall(state, b, dt) {
   if (b.heldBy !== -1) return false;
   const r = ballRadius(state);
   const prevX = b.x;
+  b.portalCd = Math.max(0, (b.portalCd || 0) - dt);
+  b.lavaCd = Math.max(0, (b.lavaCd || 0) - dt);
 
   if (state.mapId === 'denlong' && Math.abs(b.x - W / 2) < WIND_HALF && Math.abs(b.vx) > 0) {
     b.vy += state.wind * 160 * dt;
+  }
+  if (state.mapId === 'bienngoc' && Math.hypot(b.vx, b.vy) > 40) {
+    b.vy += (state.tide || 0) * 95 * dt;
   }
   if (b.feint) {
     const drag = Math.max(0, 1 - dt * 1.15);
@@ -664,6 +768,107 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
+  // Map 7 (Núi Lửa Rồng Thiêng): Rhythmic Volcanic Lava Geysers
+  if (state.mapId === 'nuilua' && (state.lavaPhase || 0) > 0.62 && b.lavaCd <= 0 && Math.hypot(b.vx, b.vy) > 40) {
+    for (const vent of LAVA_VENTS) {
+      const dx = b.x - vent.x, dy = b.y - vent.y;
+      if (dx * dx + dy * dy <= (vent.r + r) * (vent.r + r)) {
+        const boost = Math.min(1.22, MAX_SHOT / Math.max(1, Math.hypot(b.vx, b.vy)));
+        b.vx *= boost;
+        b.vy *= boost;
+        b.firework = true;
+        b.lavaCd = 0.45;
+        if (state.stats) state.stats.maxSpeed = Math.max(state.stats.maxSpeed, Math.round(Math.hypot(b.vx, b.vy)));
+        emit(state, 'lava', b.lastTouchTeam, vent.x, vent.y);
+        break;
+      }
+    }
+  }
+
+  // Map 8 (Biển Ngọc Thủy Cung): Pearl Portal Teleporters
+  if (state.mapId === 'bienngoc' && b.portalCd <= 0 && Math.hypot(b.vx, b.vy) > 50) {
+    for (let pi = 0; pi < PEARL_PORTALS.length; pi++) {
+      const src = PEARL_PORTALS[pi], dst = PEARL_PORTALS[1 - pi];
+      const dx = b.x - src.x, dy = b.y - src.y;
+      if (dx * dx + dy * dy <= (src.r + r) * (src.r + r)) {
+        b.x = dst.x + Math.sign(b.vx || 1) * (dst.r + r + 4);
+        b.y = dst.y;
+        b.portalCd = 0.55;
+        b.spin = clamp((b.spin || 0) + (pi === 0 ? -0.55 : 0.55), -1.8, 1.8);
+        emit(state, 'portal', b.lastTouchTeam, dst.x, dst.y, { fromX: src.x, fromY: src.y });
+        break;
+      }
+    }
+  }
+
+  // Map 9 (Rừng Tre Kiếm Đạo): Gliding Elastic Bamboo Pillars
+  if (state.mapId === 'rungtre' && Array.isArray(state.bambooY)) {
+    for (let bi = 0; bi < BAMBOO_X.length; bi++) {
+      const px = BAMBOO_X[bi], py = state.bambooY[bi];
+      const dx = b.x - px, dy = b.y - py;
+      const dist = Math.hypot(dx, dy), minD = BAMBOO_R + r;
+      if (dist > 0.001 && dist < minD) {
+        const nx = dx / dist, ny = dy / dist;
+        b.x = px + nx * minD;
+        b.y = py + ny * minD;
+        const dot = b.vx * nx + b.vy * ny;
+        if (dot < 0) {
+          b.vx = (b.vx - 2 * dot * nx) * 1.10;
+          b.vy = (b.vy - 2 * dot * ny) * 1.10;
+          const ns = Math.hypot(b.vx, b.vy);
+          if (ns > MAX_SHOT) { b.vx *= MAX_SHOT / ns; b.vy *= MAX_SHOT / ns; }
+          emit(state, 'bamboo', b.lastTouchTeam, px, py);
+        }
+      }
+    }
+  }
+
+  // Map 10 (Cung Trăng Đêm Rằm): Moon Gravity Well + Shooting Star Orb
+  if (state.mapId === 'cungtrang' && Math.hypot(b.vx, b.vy) > 40) {
+    const dx = MOON_WELL.x - b.x, dy = MOON_WELL.y - b.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 14 && dist < MOON_WELL.r) {
+      const pull = (1 - dist / MOON_WELL.r) * 340 * dt;
+      b.vx += (dx / dist) * pull;
+      b.vy += (dy / dist) * pull;
+      b.spin = clamp((b.spin || 0) + (dy > 0 ? 0.65 : -0.65) * dt, -1.8, 1.8);
+    }
+    if (state.starOrb) {
+      const sx = b.x - state.starOrb.x, sy = b.y - state.starOrb.y;
+      if (sx * sx + sy * sy <= (20 + r) * (20 + r)) {
+        const team = b.lastTouchTeam >= 0 ? b.lastTouchTeam : (b.vx > 0 ? 0 : 1);
+        for (const pl of state.players) { if (pl.team === team) addSpirit(pl, 35); }
+        const boost = Math.min(1.18, MAX_SHOT / Math.max(1, Math.hypot(b.vx, b.vy)));
+        b.vx *= boost; b.vy *= boost;
+        emit(state, 'star', team, state.starOrb.x, state.starOrb.y);
+        state.starOrb = null;
+      }
+    }
+  }
+
+  // Arena Linh Phù Power-Up Pickup by Ball Hit!
+  if (state.powerup && Math.hypot(b.vx, b.vy) > 35) {
+    const px = b.x - state.powerup.x, py = b.y - state.powerup.y;
+    if (px * px + py * py <= (22 + r) * (22 + r)) {
+      const pu = state.powerup;
+      const team = b.lastTouchTeam >= 0 ? b.lastTouchTeam : (b.vx > 0 ? 0 : 1);
+      state.powerup = null;
+      state.nextPowerupAt = state.elapsed + 11.5;
+      if (pu.kind === 'speed') {
+        for (const pl of state.players) { if (pl.team === team) { pl.boostTimer = 7.0; pl.dashCd = 0; } }
+      } else if (pu.kind === 'giant') {
+        for (const pl of state.players) { if (pl.team === team) { pl.wideTimer = 7.5; addSpirit(pl, 35); } }
+      } else if (pu.kind === 'shield') {
+        if (!state.shields) state.shields = [false, false];
+        state.shields[team] = true;
+      } else if (pu.kind === 'flame') {
+        const boost = Math.min(1.25, MAX_SHOT / Math.max(1, Math.hypot(b.vx, b.vy)));
+        b.vx *= boost; b.vy *= boost; b.firework = true;
+      }
+      emit(state, 'powerup', team, pu.x, pu.y, { kind: pu.kind });
+    }
+  }
+
   if ((b.y < r && b.vy < 0) || (b.y > H - r && b.vy > 0)) {
     b.y = b.y < r ? 2 * r - b.y : 2 * (H - r) - b.y;
     b.vy *= -1;
@@ -681,6 +886,18 @@ function advanceSingleBall(state, b, dt) {
 
   if ((b.x <= r && b.vx < 0) || (b.x >= W - r && b.vx > 0)) {
     if (Math.abs(b.y - H / 2) <= GOAL_HALF - Math.min(r, 14)) {
+      const defendingTeam = b.x <= r ? 0 : 1;
+      if (state.shields?.[defendingTeam]) {
+        state.shields[defendingTeam] = false;
+        b.x = defendingTeam === 0 ? r + 4 : W - r - 4;
+        const ns = clamp(Math.hypot(b.vx, b.vy) * 1.05, 520, MAX_SHOT);
+        b.vx = (defendingTeam === 0 ? 1 : -1) * Math.max(460, Math.abs(b.vx));
+        const len = Math.hypot(b.vx, b.vy) || 1;
+        b.vx = (b.vx / len) * ns; b.vy = (b.vy / len) * ns;
+        b.lastTouchTeam = defendingTeam;
+        emit(state, 'shield', defendingTeam, b.x, b.y);
+        return false;
+      }
       if (b.x <= 0 || b.x >= W) {
         goal(state, b.x <= 0 ? 1 : 0);
         return true;
@@ -702,6 +919,36 @@ function advance(state, inputs, dt) {
   state.elapsed += dt;
   state.wind = state.mapId === 'denlong' ? Math.sin(state.elapsed * 0.83 + state.seed % 4) : 0;
   state.ringY = state.mapId === 'phaohoa' ? H / 2 + Math.sin(state.elapsed * 1.15 + state.seed % 5) * 95 : H / 2;
+  state.lavaPhase = state.mapId === 'nuilua' ? (Math.sin(state.elapsed * 1.05 + state.seed % 3) + 1) * 0.5 : 0;
+  state.tide = state.mapId === 'bienngoc' ? Math.sin(state.elapsed * 0.72 + state.seed % 5) : 0;
+  if (state.mapId === 'rungtre') {
+    const wave = Math.sin(state.elapsed * 1.32 + state.seed % 4) * 138;
+    state.bambooY = [H / 2 + wave, H / 2 - wave];
+  }
+  if (state.mapId === 'cungtrang' && state.phase === 'play' && !state.starOrb && state.tick > 180 && state.tick % 480 === 0) {
+    state.starOrb = { x: W / 2, y: 110 + rand(state) * (H - 220), ttl: 8 };
+  }
+  if (state.starOrb) {
+    state.starOrb.ttl -= dt;
+    if (state.starOrb.ttl <= 0) state.starOrb = null;
+  }
+  if (state.modifiers?.powerups && state.phase === 'play' && !state.powerup && state.elapsed >= (state.nextPowerupAt ?? 6.5)) {
+    const kinds = ['speed', 'giant', 'shield', 'flame'];
+    const kind = kinds[Math.floor(rand(state) * kinds.length)];
+    state.powerup = {
+      kind,
+      x: W / 2 + (rand(state) - 0.5) * 150,
+      y: 95 + rand(state) * (H - 190),
+      ttl: 11,
+    };
+  }
+  if (state.powerup) {
+    state.powerup.ttl -= dt;
+    if (state.powerup.ttl <= 0) {
+      state.powerup = null;
+      state.nextPowerupAt = state.elapsed + 9;
+    }
+  }
 
   if (state.phase === 'draft') {
     for (const p of state.players) {

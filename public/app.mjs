@@ -26,12 +26,21 @@ const info={
   noel:{name:'Đêm Noel',hint:'Sân tuyết rơi thực tế, trượt biên mở góc gôn.'},
   denlong:{name:'Phố đèn lồng',hint:'Mượn gió dọc uốn cong đường đèn lồng.'},
   phaohoa:{name:'Hội Pháo Hoa',hint:'Xuyên vòng lửa kích Đèn Pháo, bật trụ đá.'},
-  tramsen:{name:'Đầm Sen Trăng Vàng',hint:'Hai lá sen đàn hồi bật nảy đèn tăng tốc đầy bất ngờ.',badge:'MỚI'},
-  dinhmay:{name:'Đỉnh Mây Thần Gió',hint:'Hai mắt lốc xoáy tầng mây bẻ cong quỹ đạo đèn.',badge:'MỚI'}
+  tramsen:{name:'Đầm Sen Trăng Vàng',hint:'Hai lá sen đàn hồi bật nảy đèn tăng tốc đầy bất ngờ.'},
+  dinhmay:{name:'Đỉnh Mây Thần Gió',hint:'Hai mắt lốc xoáy tầng mây bẻ cong quỹ đạo đèn.'},
+  nuilua:{name:'Núi Lửa Rồng Thiêng',hint:'Hai mạch dung nham phun trào đốt cháy và tăng tốc đèn.',badge:'MỚI'},
+  bienngoc:{name:'Biển Ngọc Thủy Cung',hint:'Thủy triều đẩy nhẹ kèm 2 Ngọc Trai dịch chuyển xuyên sân.',badge:'MỚI'},
+  rungtre:{name:'Rừng Tre Kiếm Đạo',hint:'Hai cọc tre đàn hồi trượt dọc đổi góc sút biến ảo.',badge:'MỚI'},
+  cungtrang:{name:'Cung Trăng Đêm Rằm',hint:'Trọng lực Trăng Rằm uốn cong đèn cùng Sao Băng nạp Khí.',badge:'MỚI'}
 };
-const MAP_ORDER=['dinh','noel','denlong','phaohoa','tramsen','dinhmay'];
-const SLOT_TABS=[['all','Tất cả'],['coat','Trang phục'],['fan','Quạt'],['hat','Mũ & Đầu'],['aura','Hào quang']];
-const RARITY_LABEL={basic:'Cơ bản',fine:'Tinh xảo',epic:'Sử thi',legend:'Truyền thuyết'};
+const MAP_ORDER=['dinh','noel','denlong','phaohoa','tramsen','dinhmay','nuilua','bienngoc','rungtre','cungtrang'];
+const SLOT_TABS=[['all','Tất cả'],['mythic','Tuyệt sắc ✦'],['coat','Trang phục'],['fan','Quạt'],['hat','Mũ & Đầu'],['aura','Hào quang']];
+const RARITY_LABEL={basic:'Cơ bản',fine:'Tinh xảo',epic:'Sử thi',legend:'Truyền thuyết',mythic:'Tuyệt sắc ✦'};
+const DEFAULT_QUESTS=[
+  {id:'win2',title:'Thắng 2 trận bất kỳ',target:2,coins:60,xp:30},
+  {id:'rally6',title:'Đạt chuỗi chạm (rally) từ 6+',target:1,coins:50,xp:25},
+  {id:'ult2',title:'Tung Tuyệt Chiêu 2 lần',target:2,coins:50,xp:25}
+];
 const SKIN_FALLBACK={
   lac:{style:'hoi',color:'#bf5538',accent:'#f7d07a'},
   ngoc:{style:'ngoc',color:'#238f84',accent:'#b7f2e4'},
@@ -41,6 +50,31 @@ const SKIN_FALLBACK={
   'giap-rong':{style:'rong',color:'#c98c24',accent:'#c9332b'},
   'ho-ly':{style:'holy',color:'#f5efe6',accent:'#d44337'},
   dao:{style:'dao',color:'#d65e88',accent:'#ffdce8'},
+  'mythic-phuong-hoang':{style:'mythic_phoenix',color:'#e84528',accent:'#ffe169'},
+  'mythic-bach-ho':{style:'mythic_tiger',color:'#f2f7ff',accent:'#48d5ff'},
+  'mythic-thanh-long':{style:'mythic_dragon',color:'#1ea896',accent:'#ffe275'},
+  'mythic-hang-nga':{style:'mythic_moonrabbit',color:'#fff5fa',accent:'#ffca5c'},
+  'mythic-meo-than-tai':{style:'mythic_luckycat',color:'#f4b83a',accent:'#d93829'},
+  'mythic-ky-lan':{style:'mythic_qilin',color:'#7d6cff',accent:'#63f5dc'},
+  'mythic-ho-ly-tinh':{style:'mythic_ninefox',color:'#fff2f6',accent:'#ff5e8c'},
+  'mythic-tinh-van':{style:'mythic_galaxy',color:'#3a3880',accent:'#8ae8ff'},
+  'mythic-hac-de':{style:'mythic_shadow',color:'#261c38',accent:'#ff4268'},
+  'mythic-hoa-than':{style:'mythic_lotusgod',color:'#ff8ab4',accent:'#7df5d4'},
+  'chibi-shiba':{style:'chibi_shiba',color:'#e89c46',accent:'#fff4dc'},
+  'chibi-gau-truc':{style:'chibi_panda',color:'#f7f7f2',accent:'#242830'},
+  'chibi-capybara':{style:'chibi_capybara',color:'#b07b4f',accent:'#ff9c2a'},
+  'chibi-ech-xanh':{style:'chibi_frog',color:'#5cc969',accent:'#ffe47a'},
+  'chibi-chim-canh-cut':{style:'chibi_penguin',color:'#2e4663',accent:'#ffae3b'},
+  'chibi-meo-tam-the':{style:'chibi_calico',color:'#fff4e6',accent:'#e06d38'},
+  'chibi-tho-hong':{style:'chibi_bunny',color:'#ff9eb8',accent:'#fff4f8'},
+  'chibi-ong-mat':{style:'chibi_bee',color:'#f7c531',accent:'#2e241b'},
+  'chibi-ca-heo':{style:'chibi_dolphin',color:'#4cb5e6',accent:'#d9f7ff'},
+  'chibi-soc-bay':{style:'chibi_squirrel',color:'#c96c38',accent:'#ffe4b5'},
+  'hero-son-tinh':{style:'hero_sontinh',color:'#3e7d5e',accent:'#e8b954'},
+  'hero-thuy-tinh':{style:'hero_thuytinh',color:'#23789c',accent:'#7df0e6'},
+  'hero-thanh-giong':{style:'hero_thanhgiong',color:'#59697a',accent:'#d93b2b'},
+  'hero-cuoi-trang':{style:'hero_cuoi',color:'#3c548c',accent:'#ffe17d'},
+  'hero-robot-tre':{style:'hero_mecha',color:'#c99c42',accent:'#4ff0e8'},
   tre:{style:'tre',color:'#eab26c',accent:'#8c5a32'},
   sen:{style:'sen',color:'#e87a96',accent:'#fff0f5'},
   bang:{style:'bang',color:'#66c9e0',accent:'#e4fbff'},
@@ -68,6 +102,7 @@ const defaultBotCfg=()=>({
   ultType:'batieu',
   doubleBall:false,
   draftBuffs:false,
+  powerups:true,
   ballScale:1,
   targetScore:3
 });
@@ -106,13 +141,30 @@ function evalStoryMission(missionId,r,won){
   const s=r?.stats||{};
   switch(missionId){
     case 'power1': return (s.powerHits?.[0]||0)>=1;
+    case 'power2': return (s.powerHits?.[0]||0)>=2;
     case 'catch2': return (s.catches?.[0]||0)>=2;
+    case 'catch3': return (s.catches?.[0]||0)>=3;
     case 'rally5': return (s.maxRally||0)>=5;
+    case 'rally6': return (s.maxRally||0)>=6;
     case 'ult1': return (s.ults?.[0]||0)>=1;
+    case 'ult2': return (s.ults?.[0]||0)>=2;
     case 'concede1': return !!won&&(r.score?.[1]??99)<=1;
     case 'power3': return (s.powerHits?.[0]||0)>=3;
     default: return false;
   }
+}
+function todayKey(){return new Date().toISOString().slice(0,10);}
+function getDailyProg(){
+  const k=todayKey(), d=saved('dailyProg',{});
+  if(d.day!==k)return {day:k,win2:0,rally6:0,ult2:0,claimed:[]};
+  return {day:k,win2:d.win2||0,rally6:d.rally6||0,ult2:d.ult2||0,claimed:Array.isArray(d.claimed)?d.claimed:[]};
+}
+function recordDailyProgress(r,team=0){
+  const d=getDailyProg();
+  if(r.winner===team)d.win2++;
+  if((r.stats?.maxRally||0)>=6)d.rally6=1;
+  d.ult2+=(r.stats?.ults?.[team]||0);
+  save('dailyProg',d);
 }
 
 function skinSpecOf(itemId){
@@ -134,8 +186,22 @@ function home(){
   page='home';header();
   const prog=getStoryProgress();
   const cleared=storyClearedCount(prog);
-  view.innerHTML=`<section class="hero"><div class="hero-art" role="img" aria-label="Lân đỏ múa quạt bên ngôi sao giấy trong tranh khắc lễ hội"></div><div class="hero-copy"><span class="mode-tag">${icon('sparkle',true)} ĐỐI KHÁNG 1v1 · 2v2 · CỐT TRUYỆN 6 CHƯƠNG</span><h1>QUẠT MO<span>ĐẠI CHIẾN</span></h1><p>Đón đèn, bỏ nhỏ, tích Khí Thế tung Tuyệt Chiêu Ngũ Hành.<br>Chinh phục 6 sân hội và hành trình thu hồi Ngọc Quạt Trấn Phong.</p><div class="action-row">${btn(icon('play')+' Đấu máy','bot','action red')}${btn(icon('trophy')+' Cốt truyện'+(cleared>0?' · '+cleared+'/6':''),'arcade','action amber')}${btn(icon('people')+' Đấu bạn bè','friends')}</div></div></section>
-  <div class="section-heading"><span class="motif">${icon('sparkle',true)}</span><h2>Chọn sân đấu (6 sân)</h2><span class="rule"></span>${btn(icon('learn')+' Học chiêu','tutorial','link')}</div><div class="map-grid">${MAP_ORDER.map(id=>'<button class="map '+(id===mapId?'sel':'')+'" data-map="'+id+'" aria-pressed="'+(id===mapId)+'">'+(info[id].badge?'<span class="map-badge">'+info[id].badge+'</span>':'')+'<span class="mark">'+icon('check')+'</span><div class="map-art" style="background-image:url(/map-'+id+'.jpg)"></div><div class="map-text"><span class="map-title">'+info[id].name+'</span><small>'+info[id].hint+'</small></div></button>').join('')}</div>`;
+  const totalCh=STORY_CHAPTERS.length;
+  const dq=getDailyProg();
+  const serverClaims=new Set(profile.dailyClaims||[]);
+  const quests=profile.dailyQuests||DEFAULT_QUESTS;
+  const questHtml=portable?'':`<div class="section-heading"><span class="motif">${icon('star',true)}</span><h2>Nhiệm vụ hôm nay</h2><span class="rule"></span><small>Tích xu đổi Skin Tuyệt Sắc ✦</small></div>
+  <div class="quest-strip">${quests.map(q=>{
+    const val=Math.min(q.target,dq[q.id]||0);
+    const claimed=serverClaims.has(q.id)||dq.claimed.includes(q.id);
+    const ready=!claimed&&val>=q.target;
+    const cls=claimed?'claimed':ready?'ready':'';
+    const right=claimed?'<span class="quest-pill">Đã nhận ✓</span>':ready?`<button class="quest-btn" data-quest="${q.id}">Nhận +${q.coins} xu</button>`:`<span class="quest-pill">${val}/${q.target}</span>`;
+    return `<div class="quest-card ${cls}"><div><strong>${esc(q.title)}</strong><small>Thưởng +${q.coins} xu · +${q.xp} XP</small></div>${right}</div>`;
+  }).join('')}</div>`;
+  view.innerHTML=`<section class="hero"><div class="hero-art" role="img" aria-label="Lân đỏ múa quạt bên ngôi sao giấy trong tranh khắc lễ hội"></div><div class="hero-copy"><span class="mode-tag">${icon('sparkle',true)} 10 SÂN HỘI · 53 SKIN TUYỆT SẮC · 5 TUYỆT CHIÊU · LINH PHÙ</span><h1>QUẠT MO<span>ĐẠI CHIẾN</span></h1><p>Nhặt Linh Phù trên sân, dựng Khiên Trấn Gôn, tung 5 Tuyệt Chiêu Ngũ Hành.<br>Chinh phục 10 sân hội, 10 chương Cốt Truyện và bộ sưu tập Chibi Tuyệt Sắc!</p><div class="action-row">${btn(icon('play')+' Đấu máy','bot','action red')}${btn(icon('trophy')+' Cốt truyện'+(cleared>0?' · '+cleared+'/'+totalCh:''),'arcade','action amber')}${btn(icon('people')+' Đấu bạn bè','friends')}</div></div></section>
+  ${questHtml}
+  <div class="section-heading"><span class="motif">${icon('sparkle',true)}</span><h2>Chọn sân đấu (${MAP_ORDER.length} sân)</h2><span class="rule"></span>${btn(icon('learn')+' Học chiêu','tutorial','link')}</div><div class="map-grid">${MAP_ORDER.map(id=>'<button class="map '+(id===mapId?'sel':'')+'" data-map="'+id+'" aria-pressed="'+(id===mapId)+'">'+(info[id].badge?'<span class="map-badge">'+info[id].badge+'</span>':'')+'<span class="mark">'+icon('check')+'</span><div class="map-art" style="background-image:url(/map-'+id+'.jpg)"></div><div class="map-text"><span class="map-title">'+info[id].name+'</span><small>'+info[id].hint+'</small></div></button>').join('')}</div>`;
 }
 function unmount(){court?.();court=null;playing=false;document.body.classList.remove('playing');}
 let syncing=null;
@@ -166,6 +232,7 @@ function launch(mode,opts={}){
   closeModal();unmount();playing=true;document.body.classList.add('playing');
   const storyIdx=Number.isInteger(opts.arcadeStage)?opts.arcadeStage:null;
   const onRec=r=>{
+    recordDailyProgress(r,(opts.side??0)%2);
     if(storyIdx!==null){
       const ch=STORY_CHAPTERS[storyIdx];
       const won=r.winner===0;
@@ -197,7 +264,7 @@ function launch(mode,opts={}){
         }
         const nextStage=won&&storyIdx+1<STORY_CHAPTERS.length?STORY_CHAPTERS[storyIdx+1]:null;
         const champ=won&&storyIdx===STORY_CHAPTERS.length-1;
-        const heading=champ?'Truyền Nhân Trấn Phong!':won?'Hoàn thành Chương '+ch.stage+'/6!':'Chưa vượt qua Chương '+ch.stage;
+        const heading=champ?'Chí Tôn Quạt Mo!':won?'Hoàn thành Chương '+ch.stage+'/'+STORY_CHAPTERS.length+'!':'Chưa vượt qua Chương '+ch.stage;
         const quote=won?`<div class="story-quote">“${esc(ch.victory)}”</div>`:`<p>${esc(ch.name)} vẫn đang giữ Mảnh Gió tại ${esc(info[r.mapId].name)}. Hãy thử lại nhé!</p>`;
         const rewards=won?`<div class="reward-chips"><span class="reward-chip">+${ch.rewardCoins} xu · +45 XP</span><span class="reward-chip ${missionDone?'ok':''}">${missionDone?'✓ Nhiệm vụ phụ (+'+ch.mission.bonusCoins+' xu)':'Chưa đạt: '+esc(ch.mission.text)}</span></div>`:'';
         const actions=nextStage
@@ -221,6 +288,7 @@ function launchBotFromCfg(){
     modifiers:{
       doubleBall:!!botCfg.doubleBall,
       draftBuffs:!!botCfg.draftBuffs,
+      powerups:botCfg.powerups!==false,
       ballScale:Number(botCfg.ballScale)||1,
       targetScore:Number(botCfg.targetScore)===5?5:3,
     }
@@ -240,7 +308,7 @@ function launchStory(idx){
     stageLabel:'Chương '+ch.stage,
     names:['Bạn',ch.name],
     outfits:[costume(profile.equipped),costume(ch.bossOutfit)],
-    modifiers:{doubleBall:false,draftBuffs:!!ch.draftBuffs,ballScale:1,targetScore:ch.targetScore||3},
+    modifiers:{doubleBall:false,draftBuffs:!!ch.draftBuffs,powerups:true,ballScale:1,targetScore:ch.targetScore||3},
     nextLabel:'Xem kết quả chương'
   });
 }
@@ -280,7 +348,7 @@ function openChapterBrief(idx){
 }
 
 function chooseBot(){
-  const hasMods=botCfg.doubleBall||botCfg.draftBuffs||Number(botCfg.ballScale)!==1||Number(botCfg.targetScore)===5;
+  const hasMods=botCfg.doubleBall||botCfg.draftBuffs||botCfg.powerups===false||Number(botCfg.ballScale)!==1||Number(botCfg.targetScore)===5;
   modal(`<h2>Đấu với máy</h2>
     <p>${esc(info[mapId].name)} · 90 giây · Tích Khí Thế tung Tuyệt Chiêu</p>
     <div class="two-col">
@@ -292,6 +360,7 @@ function chooseBot(){
     <details class="mod-box" ${hasMods?'open':''}>
       <summary>Loạn đấu biến số ${hasMods?'(Đang bật)':''}</summary>
       <div class="mod-grid">
+        <label class="mod-check"><input type="checkbox" id="modPowerups"> Linh Phù trên sân</label>
         <label class="mod-check"><input type="checkbox" id="modDouble"> Song Đèn (2 bóng)</label>
         <label class="mod-check"><input type="checkbox" id="modDraft"> Đột biến sau bàn</label>
         <label>Cỡ Đèn<select id="modScale"><option value="1">Chuẩn</option><option value="1.55">Khổng Lồ</option><option value="0.68">Tí Hon</option></select></label>
@@ -302,6 +371,7 @@ function chooseBot(){
   $('#botTeam').value=String(botCfg.teamSize===2?2:1);
   $('#botdiff').value=botCfg.diff||'normal';
   $('#botUlt').value=botCfg.ultType||'batieu';
+  $('#modPowerups').checked=botCfg.powerups!==false;
   $('#modDouble').checked=!!botCfg.doubleBall;
   $('#modDraft').checked=!!botCfg.draftBuffs;
   $('#modScale').value=String(botCfg.ballScale||1);
@@ -316,10 +386,10 @@ function arcadeModal(){
   const nextIdx=Math.min(cleared,STORY_CHAPTERS.length-1);
   modal(`<h2>Hành Trình Trấn Phong</h2>
     <div class="story-banner">
-      Ngọc Quạt Trấn Phong bị bão tố xé thành <b>6 mảnh gió</b> rơi khắp 6 cõi lễ hội. Vượt từng chương để nhận xu, XP và mở khóa cao thủ tiếp theo!
+      Chinh phục trọn vẹn <b>${STORY_CHAPTERS.length} cõi lễ hội</b> — từ Sân Đình, Đỉnh Mây đến Núi Lửa, Biển Ngọc, Rừng Tre & Cung Trăng để nhận hàng trăm xu đổi Skin Tuyệt Sắc!
       <div class="story-stats">
-        <span class="story-badge">Mảnh gió: ${cleared}/6</span>
-        <span class="story-badge">Nhiệm vụ phụ: ${missionsDone}/6 ★</span>
+        <span class="story-badge">Chương đã qua: ${cleared}/${STORY_CHAPTERS.length}</span>
+        <span class="story-badge">Nhiệm vụ phụ: ${missionsDone}/${STORY_CHAPTERS.length} ★</span>
       </div>
     </div>
     <label>Tuyệt chiêu mang theo (Phím Q)<select id="arcadeUlt">${ULTS.map(u=>`<option value="${u.id}">${esc(u.name)}</option>`).join('')}</select></label>
@@ -390,7 +460,7 @@ function roomView(r,seat){
   const draft=$('#say')?.value||'',focus=document.activeElement?.id==='say';
   const me=r.players[seat];const host=seat===0;
   const maxSeats=r.teamSize===2?4:2;
-  const mods=r.modifiers||{doubleBall:false,draftBuffs:false,ballScale:1,targetScore:3};
+  const mods=r.modifiers||{doubleBall:false,draftBuffs:false,powerups:true,ballScale:1,targetScore:3};
   const canEdit=host&&r.phase==='lobby';
   const emptyCount=Math.max(0,maxSeats-r.players.length);
   view.innerHTML=`<div class="page-head"><h1>Phòng đấu bạn bè (${r.teamSize===2?'2 vs 2':'1 vs 1'})</h1>${btn('Rời phòng','depart','smallbtn')}</div>
@@ -413,9 +483,10 @@ function roomView(r,seat){
         <label>Thể thức<select id="roomTeam" ${!canEdit?'disabled':''}><option value="1" ${r.teamSize!==2?'selected':''} ${r.players.length>2?'disabled':''}>1 vs 1</option><option value="2" ${r.teamSize===2?'selected':''}>2 vs 2 Đôi Bạn</option></select></label>
       </div>
       <label>Tuyệt chiêu của bạn (Phím Q)<select id="roomUlt">${ULTS.map(u=>'<option value="'+u.id+'" '+(u.id===(me?.ultType||'batieu')?'selected':'')+'>'+esc(u.name)+' — '+esc(u.desc)+'</option>').join('')}</select></label>
-      <details class="mod-box" ${mods.doubleBall||mods.draftBuffs||mods.ballScale!==1||mods.targetScore===5?'open':''}>
+      <details class="mod-box" ${mods.doubleBall||mods.draftBuffs||mods.powerups===false||mods.ballScale!==1||mods.targetScore===5?'open':''}>
         <summary>Biến số Loạn Đấu ${!canEdit?'(Chủ phòng chỉnh)':''}</summary>
         <div class="mod-grid">
+          <label class="mod-check"><input type="checkbox" id="rmPowerups" ${mods.powerups!==false?'checked':''} ${!canEdit?'disabled':''}> Linh Phù trên sân</label>
           <label class="mod-check"><input type="checkbox" id="rmDouble" ${mods.doubleBall?'checked':''} ${!canEdit?'disabled':''}> Song Đèn</label>
           <label class="mod-check"><input type="checkbox" id="rmDraft" ${mods.draftBuffs?'checked':''} ${!canEdit?'disabled':''}> Đột biến sau bàn</label>
           <label>Cỡ Đèn<select id="rmScale" ${!canEdit?'disabled':''}><option value="1" ${mods.ballScale===1?'selected':''}>Chuẩn</option><option value="1.55" ${mods.ballScale===1.55?'selected':''}>Khổng Lồ</option><option value="0.68" ${mods.ballScale===0.68?'selected':''}>Tí Hon</option></select></label>
@@ -431,6 +502,7 @@ function roomView(r,seat){
     type:'config',
     teamSize:Number($('#roomTeam').value)===2?2:1,
     modifiers:{
+      powerups:$('#rmPowerups').checked,
       doubleBall:$('#rmDouble').checked,
       draftBuffs:$('#rmDraft').checked,
       ballScale:Number($('#rmScale').value)||1,
@@ -439,6 +511,7 @@ function roomView(r,seat){
   });
   $('#roomMap').onchange=e=>room?.send({type:'map',mapId:e.target.value});
   $('#roomTeam').onchange=sendConfig;
+  $('#rmPowerups').onchange=sendConfig;
   $('#rmDouble').onchange=sendConfig;
   $('#rmDraft').onchange=sendConfig;
   $('#rmScale').onchange=sendConfig;
@@ -452,10 +525,10 @@ function closet(preview=closetPreview){
   page='closet';closetPreview=preview||null;header();
   const p=profile,allItems=p.items||[],loadout=costume(p.equipped);
   if(preview)loadout[preview.slot]={color:preview.color,style:preview.style,accent:preview.accent};
-  const visible=closetTab==='all'?allItems:allItems.filter(i=>i.slot===closetTab);
+  const visible=closetTab==='all'?allItems:closetTab==='mythic'?allItems.filter(i=>i.rarity==='mythic'):allItems.filter(i=>i.slot===closetTab);
   const tabsHtml=SLOT_TABS.map(([k,lbl])=>{
-    const cnt=k==='all'?allItems.length:allItems.filter(i=>i.slot===k).length;
-    return `<button class="slot-tab ${closetTab===k?'active':''}" data-tab="${k}">${lbl} (${cnt})</button>`;
+    const cnt=k==='all'?allItems.length:k==='mythic'?allItems.filter(i=>i.rarity==='mythic').length:allItems.filter(i=>i.slot===k).length;
+    return `<button class="slot-tab ${k==='mythic'?'mythic-tab ':''}${closetTab===k?'active':''}" data-tab="${k}">${lbl} (${cnt})</button>`;
   }).join('');
   view.innerHTML=`<div class="page-head"><h1>Tủ đồ ngày hội</h1><span>Cấp ${p.user?.level||1} · ${p.user?.xp||0} XP · ${allItems.length} mẫu</span></div>
   <div class="closet-layout">
@@ -505,6 +578,14 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
     if(b.dataset.map){mapId=b.dataset.map;save('map',mapId);home();$('.map[data-map="'+mapId+'"]').focus({preventScroll:true});return;}
     if(b.dataset.tab){closetTab=b.dataset.tab;closet(closetPreview);return;}
     if('try' in b.dataset){closet(b.dataset.try?profile.items.find(i=>i.id===b.dataset.try):null);return;}
+    if(b.dataset.quest){
+      b.disabled=true;
+      if(!profile.user)setProfile(await api('guest',{name:saved('name','Tay quạt')}));
+      const res=await api('quests/claim',{questId:b.dataset.quest});
+      if(res?.profile)setProfile(res.profile);
+      const dq=getDailyProg();if(!dq.claimed.includes(b.dataset.quest))dq.claimed.push(b.dataset.quest);save('dailyProg',dq);
+      home();toast('Đã nhận thưởng nhiệm vụ hôm nay!');return;
+    }
     if(b.dataset.item){b.disabled=true;const old=profile;if(!profile.user)setProfile(await api('guest',{name:saved('name','Tay quạt')}));const id=b.dataset.item;setProfile(await api('shop/'+(profile.inventory.includes(id)?'equip':'buy'),{itemId:id}));closet(null);toast(old.inventory.includes(id)?'Đã trang bị.':'Đã thêm vào tủ đồ.');return;}
     switch(b.dataset.act){
       case 'home':home();break; case 'close':closeModal();break;
@@ -516,6 +597,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
           diff:$('#botdiff').value,
           teamSize:Number($('#botTeam').value)===2?2:1,
           ultType:$('#botUlt').value,
+          powerups:$('#modPowerups').checked,
           doubleBall:$('#modDouble').checked,
           draftBuffs:$('#modDraft').checked,
           ballScale:Number($('#modScale').value)||1,
@@ -546,7 +628,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 home();
 const invited=new URLSearchParams(location.search).get('room');
 async function enter(){
-  try{setProfile(await api('me'));syncPractice();if(page==='closet')closet(closetPreview);}catch{}
+  try{setProfile(await api('me'));syncPractice();if(page==='home')home();else if(page==='closet')closet(closetPreview);}catch{}
   if(portable||!invited||!/^[0-9a-f]{6}$/i.test(invited))return;
   if(profileLive&&profile.user&&sessionStorage.getItem('qm.room')===invited){
     try{await api('rooms/'+invited+'/join',{});connectRoom(invited);return;}catch{sessionStorage.removeItem('qm.room');}

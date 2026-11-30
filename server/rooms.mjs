@@ -5,44 +5,60 @@ import { fail } from './store.mjs';
 const validMap=m=>MAPS.some(x=>x.id===m);
 const validUlt=u=>ULTS.some(x=>x.id===u);
 const connected=p=>p?.socket?.readyState===WebSocket.OPEN;
-const send=(p,msg)=>{if(connected(p)&&p.socket.bufferedAmount<384000)p.socket.send(JSON.stringify(msg));};
-const defaultMods=()=>({doubleBall:false,ballScale:1,targetScore:3,draftBuffs:false});
+const send=(p,msg)=>{if(connected(p)&&p.socket.bufferedAmount<128000)p.socket.send(JSON.stringify(msg));};
+const defaultMods=()=>({doubleBall:false,ballScale:1,targetScore:3,draftBuffs:false,powerups:true});
 const r1=v=>Math.round((v||0)*10)/10;
 const r2=v=>Math.round((v||0)*100)/100;
-const URGENT_EVENTS=new Set(['hit','catch','dash','goal','drum','pillar','firework','ult','serve','buff','draft']);
-function packBall(b){
-  return {x:r1(b.x),y:r1(b.y),vx:r1(b.vx),vy:r1(b.vy),spin:r1(b.spin),heldBy:b.heldBy,lastTouch:b.lastTouch,lastTouchTeam:b.lastTouchTeam,firework:b.firework,feint:b.feint,ult:b.ult};
+const PHASES=['serve','play','goal','draft','finished'];
+function packBallArr(b){
+  return [r1(b.x),r1(b.y),r1(b.vx),r1(b.vy),r1(b.spin),b.heldBy,b.lastTouch,b.lastTouchTeam,b.firework?1:0,b.feint?1:0,b.ult||''];
 }
-function packPlayer(p){
-  return {index:p.index,side:p.side,team:p.team,slot:p.slot,x:r1(p.x),y:r1(p.y),vx:r1(p.vx),vy:r1(p.vy),aimX:r2(p.aimX),aimY:r2(p.aimY),charge:r2(p.charge),holding:p.holding,swing:r2(p.swing),cooldown:r2(p.cooldown),dash:r2(p.dash),dashCd:r2(p.dashCd),dashX:r2(p.dashX),dashY:r2(p.dashY),spirit:r1(p.spirit),ultType:p.ultType,ultArmed:p.ultArmed,buffs:p.buffs};
+function packPlayerArr(p){
+  return [p.index,p.team,p.slot,r1(p.x),r1(p.y),r1(p.vx),r1(p.vy),r2(p.aimX),r2(p.aimY),r2(p.charge),p.holding?1:0,r2(p.swing),r2(p.cooldown),r2(p.dash),r2(p.dashCd),r2(p.dashX),r2(p.dashY),r1(p.spirit),p.ultType,p.ultArmed?1:0,p.buffs?.length?p.buffs:0,r1(p.frozen),r1(p.boostTimer),r1(p.wideTimer)];
 }
-function packState(s){
-  return {
-    tick:s.tick,elapsed:r2(s.elapsed),mapId:s.mapId,teamSize:s.teamSize,modifiers:s.modifiers,score:s.score,
-    players:s.players.map(packPlayer),
-    ball:packBall(s.ball),
-    extraBalls:s.extraBalls?.length?s.extraBalls.map(packBall):[],
-    decoys:s.decoys?.length?s.decoys.map(d=>({x:r1(d.x),y:r1(d.y),vx:r1(d.vx),vy:r1(d.vy),life:r2(d.life)})):[],
-    phase:s.phase,phaseTime:r2(s.phaseTime),remaining:r2(s.remaining),lastLight:s.lastLight,
-    finalRemaining:r2(s.finalRemaining),golden:s.golden,winner:s.winner,rally:s.rally,lastScorer:s.lastScorer,
-    events:s.events.slice(-8),eventId:s.eventId,wind:r2(s.wind),ringY:r1(s.ringY),draft:s.draft,stats:s.stats
+// Ultra-compact frame (~300 bytes) for 60Hz jitter-free online play!
+function packCompact(s,newEvents,acks){
+  const m={
+    t:'s', k:s.tick, e:r2(s.elapsed), sc:s.score,
+    ph:PHASES.indexOf(s.phase), pt:r2(s.phaseTime), rm:r2(s.remaining),
+    fl:s.lastLight?1:0, fr:r2(s.finalRemaining), g:s.golden?1:0,
+    rl:s.rally, ls:s.lastScorer, ei:s.eventId,
+    p:s.players.map(packPlayerArr),
+    b:packBallArr(s.ball),
+    ak:acks
   };
+  if(s.extraBalls?.length)m.xb=s.extraBalls.map(packBallArr);
+  if(s.decoys?.length)m.dc=s.decoys.map(d=>[r1(d.x),r1(d.y),r1(d.vx),r1(d.vy),r2(d.ttl)]);
+  if(s.mapId==='denlong')m.w=r2(s.wind);
+  else if(s.mapId==='phaohoa')m.ry=r1(s.ringY);
+  else if(s.mapId==='nuilua')m.lv=r2(s.lavaPhase);
+  else if(s.mapId==='bienngoc')m.td=r2(s.tide);
+  else if(s.mapId==='rungtre')m.by=[r1(s.bambooY?.[0]),r1(s.bambooY?.[1])];
+  else if(s.mapId==='cungtrang'&&s.starOrb)m.so=[r1(s.starOrb.x),r1(s.starOrb.y),r1(s.starOrb.ttl)];
+  if(s.powerup)m.pu=[s.powerup.kind,r1(s.powerup.x),r1(s.powerup.y),r1(s.powerup.ttl)];
+  if(s.shields?.[0]||s.shields?.[1])m.sh=[s.shields[0]?1:0,s.shields[1]?1:0];
+  if(s.draft)m.dr=s.draft;
+  if(newEvents.length)m.ev=newEvents;
+  return m;
 }
 function cleanMods(m={}){
   const scale=Number(m?.ballScale);
+  const ts=Number(m?.targetScore);
   return {
     doubleBall:m?.doubleBall===true,
     ballScale:scale===0.68||scale===1.55?scale:1,
-    targetScore:Number(m?.targetScore)===5?5:3,
+    targetScore:ts===5?5:ts===4?4:3,
     draftBuffs:m?.draftBuffs===true,
+    powerups:m?.powerups!==false,
   };
 }
 export function createRooms(store){
   const rooms=new Map(), membership=new Map(), ws=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false});
   function member(id){return rooms.get(membership.get(id));}
-  function broadcast(r,msg){
+  function broadcast(r,msg,urgent=true){
     const raw=JSON.stringify(msg);
-    for(const p of r.players)if(connected(p)&&p.socket.bufferedAmount<384000)p.socket.send(raw);
+    const limit=urgent?192000:48000;
+    for(const p of r.players)if(connected(p)&&p.socket.bufferedAmount<limit)p.socket.send(raw);
   }
   const publicRoom=r=>({
     code:r.code,mapId:r.mapId,teamSize:r.teamSize,modifiers:r.modifiers,phase:r.phase,messages:r.messages,
@@ -59,7 +75,7 @@ export function createRooms(store){
     r.players.forEach(p=>p.ready=false);
     try{await store.finish(matchId,finalState,participants,reason,RULESET);}
     catch(e){console.error('store.finish error:',e);}
-    broadcast(r,{type:'finished',state:finalState,winner:finalState.winner,matchId,reason});inform(r);
+    broadcast(r,{type:'finished',state:finalState,winner:finalState.winner,matchId,reason},true);inform(r);
   }
   function leave(r,p){
     if(!r||!rooms.has(r.code))return;
@@ -71,7 +87,7 @@ export function createRooms(store){
   async function add(r,id){
     const prof=await store.profile(id);
     if(!prof?.user)fail('Không tìm thấy người chơi.',401);
-    r.players.push({id,name:prof.user.name,equipped:prof.equipped||{},ready:false,ultType:'batieu',socket:null,input:{},lostAt:Date.now()});
+    r.players.push({id,name:prof.user.name,equipped:prof.equipped||{},ready:false,ultType:'batieu',socket:null,input:{},seq:0,lostAt:Date.now()});
     membership.set(id,r.code);r.touched=Date.now();
   }
   async function create(id,mapId){const old=member(id);if(old)return {code:old.code};
@@ -88,7 +104,7 @@ export function createRooms(store){
   function start(r){
     r.phase='playing';r.matchId=randomUUID();r.lastSentEventId=0;
     r.state=createGame({mapId:r.mapId,seed:randomBytes(4).readUInt32LE(0),teamSize:r.teamSize,modifiers:r.modifiers,ults:r.players.map(p=>p.ultType)});
-    r.players.forEach((p,seat)=>{p.input={};send(p,{type:'start',state:packState(r.state),seat});});inform(r);
+    r.players.forEach((p,seat)=>{p.input={};p.seq=0;send(p,{type:'start',state:r.state,seat});});inform(r);
   }
   function attach(socket,id,code){
     const r=rooms.get(code),p=r?.players.find(p=>p.id===id);if(!p){socket.close(1008);return;}
@@ -97,7 +113,7 @@ export function createRooms(store){
     if(r.phase==='paused'&&r.players.every(connected)){
       r.phase='playing';r.resumeAt=Date.now()+1900;r.players.forEach(p=>p.input={});
     }
-    inform(r);if(r.state)send(p,{type:r.phase==='finished'?'finished':'start',state:r.phase==='finished'?r.state:packState(r.state),seat:r.players.indexOf(p),matchId:r.matchId});
+    inform(r);if(r.state)send(p,{type:r.phase==='finished'?'finished':'start',state:r.state,seat:r.players.indexOf(p),matchId:r.matchId});
     if(r.phase==='paused')send(p,{type:'status',message:'Chờ đối thủ kết nối lại…'});
     if(r.resumeAt>Date.now())broadcast(r,{type:'status',message:'Đã nối lại · Chuẩn bị vào sân…'});
     socket.alive=true;socket.on('pong',()=>{socket.alive=true;});
@@ -105,12 +121,14 @@ export function createRooms(store){
     socket.on('error',()=>{});
     socket.on('message',raw=>{
       if(p.socket!==socket)return;
-      const now=Date.now();if(now-since>1000){n=0;since=now;}if(++n>220){socket.close(1008);return;}
+      const now=Date.now();if(now-since>1000){n=0;since=now;}if(++n>260){socket.close(1008);return;}
       let m;try{m=JSON.parse(raw);}catch{return;}if(!m||typeof m!=='object')return;
       r.touched=now;
+      if(m.type==='ping'){send(p,{type:'pong',t:m.t});return;}
       if(m.type==='leave'){leave(r,p);return;}
       if(m.type==='input'&&r.phase==='playing'){
         const v=m.input;if(!v||typeof v!=='object')return;
+        if(Number.isInteger(m.seq)&&m.seq>p.seq)p.seq=m.seq;
         const axis=k=>Number.isFinite(v[k])?Math.max(-1,Math.min(1,v[k])):0;
         const pick=Number.isInteger(v.pick)&&v.pick>=0&&v.pick<3?v.pick:p.input.pick;
         p.input={
@@ -148,18 +166,18 @@ export function createRooms(store){
   }
   let previous=performance.now(),acc=0,lastPing=Date.now();
   const timer=setInterval(()=>{
-    const current=performance.now();acc+=Math.min(150,current-previous);previous=current;
+    const current=performance.now();acc+=Math.min(120,current-previous);previous=current;
     while(acc>=1000/60){acc-=1000/60;
       for(const r of rooms.values()){if(r.phase!=='playing')continue;
         if(r.resumeAt>Date.now())continue;
         stepGame(r.state,r.players.map(p=>p.input));
         r.players.forEach(p=>{p.input.tap=false;p.input.dash=false;p.input.feint=false;p.input.ult=false;p.input.pick=undefined;});
         if(r.state.phase==='finished'){finish(r,'goal');continue;}
-        const urgent=r.state.eventId>r.lastSentEventId&&r.state.events.some(e=>e.id>r.lastSentEventId&&URGENT_EVENTS.has(e.type));
-        if(urgent||r.state.tick%2===0){
-          r.lastSentEventId=r.state.eventId;
-          broadcast(r,{type:'state',state:packState(r.state)});
-        }
+        const newEvents=r.state.eventId>r.lastSentEventId?r.state.events.filter(e=>e.id>r.lastSentEventId):[];
+        const urgent=newEvents.length>0;
+        // Full 60Hz ultra-compact snapshot streaming (~300 bytes/frame)
+        if(urgent)r.lastSentEventId=r.state.eventId;
+        broadcast(r,packCompact(r.state,newEvents,r.players.map(p=>p.seq)),urgent);
       }
     }
     const now=Date.now();
@@ -170,7 +188,7 @@ export function createRooms(store){
       for(const p of [...r.players])if(!connected(p)&&p.lostAt&&now-p.lostAt>30000)leave(r,p);
       if(now-r.touched>3600000)drop(r);
     }
-  },8);timer.unref();
+  },5);timer.unref();
   return {create,join,member,leaveUser(id){const r=member(id);if(r)leave(r,r.players.find(p=>p.id===id));},upgrade(req,socket,head,id,code){
     if(member(id)?.code!==code){socket.destroy();return;}
     socket.setNoDelay?.(true);
