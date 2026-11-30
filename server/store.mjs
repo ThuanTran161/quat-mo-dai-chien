@@ -1,0 +1,101 @@
+import { DatabaseSync } from 'node:sqlite';
+import { randomUUID, randomBytes, createHash, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
+import { dirname } from 'node:path';
+import { mkdirSync } from 'node:fs';
+
+const derive = promisify(scrypt);
+const hash = value => createHash('sha256').update(value).digest('hex');
+export const fail = (message, status=400) => { throw Object.assign(new Error(message), {status}); };
+export const items = [
+  {id:'lac',name:'Áo hội son',slot:'coat',color:'#bf5538',price:0},
+  {id:'tre',name:'Quạt tre',slot:'fan',color:'#eab26c',price:0},
+  {id:'ngoc',name:'Áo ngọc bích',slot:'coat',color:'#2d998d',price:40},
+  {id:'sen',name:'Quạt cánh sen',slot:'fan',color:'#dc798c',price:45},
+  {id:'may',name:'Áo mây tím',slot:'coat',color:'#79629c',price:75},
+  {id:'bang',name:'Quạt băng lam',slot:'fan',color:'#75c1d1',price:80},
+  {id:'mu-hoi',name:'Mũ hội gấm đỏ',slot:'hat',color:'#c84e37',price:45},
+  {id:'mu-dem',name:'Mũ đêm tuyết',slot:'hat',color:'#648dad',price:60},
+  {id:'ao-phao-hoa',name:'Áo pháo hoa đêm',slot:'coat',color:'#b83858',price:95},
+  {id:'mu-lan-vang',name:'Mũ lân hoàng kim',slot:'hat',color:'#ebb134',price:110},
+  {id:'kim',name:'Quạt kim ngân',slot:'fan',color:'#e1ae3a',price:0,level:2},
+  {id:'dao',name:'Áo cánh đào',slot:'coat',color:'#c85f85',price:0,level:3},
+  {id:'phong-than',name:'Quạt Phong Thần',slot:'fan',color:'#4fd6c2',price:0,level:4},
+];
+
+export function openStore(file) {
+  mkdirSync(dirname(file), {recursive:true});
+  const db = new DatabaseSync(file);
+  db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
+    CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT NOT NULL, username TEXT UNIQUE, secret TEXT, coins INTEGER NOT NULL DEFAULT 55 CHECK(coins>=0), xp INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users, expires INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS inventory(user_id TEXT REFERENCES users,item_id TEXT, PRIMARY KEY(user_id,item_id));
+    CREATE TABLE IF NOT EXISTS outfits(user_id TEXT REFERENCES users,slot TEXT,item_id TEXT, PRIMARY KEY(user_id,slot));
+    CREATE TABLE IF NOT EXISTS matches(id TEXT PRIMARY KEY, map TEXT NOT NULL, rules INTEGER NOT NULL, finished TEXT NOT NULL, reason TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS results(match_id TEXT REFERENCES matches,user_id TEXT REFERENCES users,opponent TEXT,scored INTEGER,against INTEGER,won INTEGER,coins INTEGER,xp INTEGER, PRIMARY KEY(match_id,user_id));
+    CREATE INDEX IF NOT EXISTS history_user ON results(user_id);
+    CREATE TABLE IF NOT EXISTS bot_history(user_id TEXT REFERENCES users,local_id TEXT,map TEXT,scored INTEGER,against INTEGER,won INTEGER,played_at TEXT,PRIMARY KEY(user_id,local_id));
+  `);
+  db.prepare('DELETE FROM sessions WHERE expires<?').run(Date.now());
+  const get=(sql,...args)=>db.prepare(sql).get(...args);
+  const run=(sql,...args)=>db.prepare(sql).run(...args);
+  const all=(sql,...args)=>db.prepare(sql).all(...args);
+  function atomic(fn) {db.exec('BEGIN IMMEDIATE');try {const v=fn();db.exec('COMMIT');return v;}catch(e){db.exec('ROLLBACK');throw e;}}
+  function user(id) {const u=get('SELECT id,name,username,coins,xp FROM users WHERE id=?',id);return u?{...u,guest:!u.username,level:1+Math.floor(u.xp/100)}:null;}
+  function guest(name) {
+    const id=randomUUID();atomic(()=>{
+      run('INSERT INTO users(id,name) VALUES(?,?)',id,name);
+      for(const it of items.filter(i=>!i.price&&!i.level)) {
+        run('INSERT INTO inventory VALUES(?,?)',id,it.id);run('INSERT INTO outfits VALUES(?,?,?)',id,it.slot,it.id);
+      }
+    });return id;
+  }
+  const equipped=id=>Object.fromEntries(all('SELECT slot,item_id FROM outfits WHERE user_id=?',id).map(r=>[r.slot,r.item_id]));
+  function profile(id){return {user:id?user(id):null,inventory:id?all('SELECT item_id FROM inventory WHERE user_id=?',id).map(r=>r.item_id):[],items,equipped:id?equipped(id):{}};}
+  async function register(id,username,password,name){
+    if(!/^[a-z0-9_]{3,24}$/.test(username)||typeof password!=='string'||password.length<8||password.length>128)fail('Tên tài khoản cần 3–24 ký tự a–z, 0–9 hoặc _. Mật khẩu cần 8–128 ký tự.');
+    if(id&&!user(id).guest)fail('Bạn đã có tài khoản.');
+    const salt=randomBytes(16).toString('hex'),key=await derive(password,salt,64);
+    return atomic(()=>{if(get('SELECT id FROM users WHERE username=?',username))fail('Tên tài khoản đã có người dùng.',409);
+      if(!id)fail('Vui lòng tạo biệt danh trước.');if(!user(id).guest)fail('Tài khoản đã được liên kết.');
+      run('UPDATE users SET username=?,secret=?,name=? WHERE id=?',username,salt+'.'+key.toString('hex'),name,id);
+      run('DELETE FROM sessions WHERE user_id=?',id);return id;});
+  }
+  async function login(username,password){if(typeof password!=='string'||password.length>128)fail('Sai thông tin đăng nhập.',401);
+    const row=get('SELECT id,secret FROM users WHERE username=?',username);
+    const [salt,k]=(row?.secret||('0'.repeat(32)+'.'+'0'.repeat(128))).split('.');
+    const actual=await derive(password,salt,64);
+    if(!timingSafeEqual(actual,Buffer.from(k,'hex'))||!row)fail('Sai thông tin đăng nhập.',401);return row.id;
+  }
+  function session(id){const t=randomBytes(32).toString('hex');run('INSERT INTO sessions VALUES(?,?,?)',hash(t),id,Date.now()+30*86400000);return t;}
+  function fromToken(t){return t?get('SELECT user_id FROM sessions WHERE token=? AND expires>?',hash(t),Date.now())?.user_id:null;}
+  function revoke(t){if(t)run('DELETE FROM sessions WHERE token=?',hash(t));}
+  function shop(id,itemId,buy){const it=items.find(i=>i.id===itemId);if(!it)fail('Không tìm thấy vật phẩm.');
+    atomic(()=>{let owned=get('SELECT 1 FROM inventory WHERE user_id=? AND item_id=?',id,it.id);
+      if(!owned){if(!buy)fail('Bạn chưa sở hữu món này.');if(it.level>user(id).level)fail('Chưa đủ cấp.');
+        if(!run('UPDATE users SET coins=coins-? WHERE id=? AND coins>=?',it.price,id,it.price).changes)fail('Chưa đủ xu.');
+        run('INSERT INTO inventory VALUES(?,?)',id,it.id);}
+      run('INSERT OR REPLACE INTO outfits VALUES(?,?,?)',id,it.slot,it.id);
+    });return profile(id);
+  }
+  function finish(id,state,players,reason,rules){
+    atomic(()=>{if(!run('INSERT OR IGNORE INTO matches VALUES(?,?,?,?,?)',id,state.mapId,rules,new Date().toISOString(),reason).changes)return;
+      players.forEach((p,i)=>{
+        const team=i%2, won=state.winner===team, regular=reason==='goal', coins=regular?(won?18:6):0, xp=regular?(won?40:18):0;
+        const opps=players.filter((_,j)=>j%2!==team).map(x=>x.name).join(' & ')||'Đối thủ';
+        run('INSERT INTO results VALUES(?,?,?,?,?,?,?,?)',id,p.id,opps,state.score[team],state.score[1-team],+won,coins,xp);
+        run('UPDATE users SET coins=coins+?,xp=xp+? WHERE id=?',coins,xp,p.id);
+        for(const it of items.filter(it=>it.level&&it.level<=user(p.id).level))run('INSERT OR IGNORE INTO inventory VALUES(?,?)',p.id,it.id);
+      });
+    });
+  }
+  function botResult(id,b){
+    if(b.owner!==id)fail('Phiên người chơi đã thay đổi.',409);
+    if(!/^[a-f0-9-]{36}$/i.test(b.localId)||!['noel','dinh','denlong','phaohoa'].includes(b.mapId)||!Array.isArray(b.score)||b.score.length!==2||!b.score.every(x=>Number.isInteger(x)&&x>=0&&x<=5)||![0,1].includes(b.winner)||b.score[b.winner]<=b.score[1-b.winner])fail('Kết quả đấu máy chưa hợp lệ.');
+    const when=Date.parse(b.playedAt);if(!Number.isFinite(when)||when>Date.now()+300000)fail('Ngày đấu chưa hợp lệ.');
+    run('INSERT OR IGNORE INTO bot_history VALUES(?,?,?,?,?,?,?)',id,b.localId,b.mapId,b.score[0],b.score[1],+(b.winner===0),new Date(when).toISOString());
+  }
+  function history(id){return all(`SELECT m.id,m.map as mapId,m.finished as playedAt,m.reason,r.opponent,r.scored,r.against,r.won,r.coins,r.xp,'online' as mode FROM results r JOIN matches m ON m.id=r.match_id WHERE r.user_id=?
+    UNION ALL SELECT local_id,map,played_at,'practice','Máy',scored,against,won,0,0,'bot' FROM bot_history WHERE user_id=? ORDER BY playedAt DESC LIMIT 60`,id,id);}
+  return {db,user,guest,profile,register,login,session,fromToken,revoke,shop,finish,botResult,history};
+}
