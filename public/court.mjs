@@ -115,7 +115,7 @@ export function mountCourt(container,options={}) {
   const rawNames=options.names||(teamSize===2?['Đội Bạn','Đội Máy']:['Bạn',defaultOpp]);
   const root=document.createElement('section');root.className='qm-court';root.innerHTML=rectMarkup;container.append(root);
   const q=s=>root.querySelector(s), stage=q('.qm-stage'),canvas=q('canvas'),c=canvas.getContext('2d'),overlay=q('.qm-panel'),card=q('.qm-card');
-  const dashBtn=q('.qm-dash-btn'), feintBtn=q('.qm-feint-btn'), ultBtn=q('.qm-ult-btn');
+  const touchPads=q('.qm-touch-pads'), dashBtn=q('.qm-dash-btn'), feintBtn=q('.qm-feint-btn'), ultBtn=q('.qm-ult-btn');
   const scoreEl=q('.qm-score'), clockEl=q('.qm-clock'), spiritWrap=q('.qm-spirit-wrap'), spiritFill=q('.qm-spirit-fill'), spiritLbl=q('.qm-spirit-label'), draftEl=q('.qm-draft');
   const zoomBtn=q('.qm-zoom'), zoomTxt=q('.qm-zoom-txt'), fullBtn=q('.qm-full'), rotateTip=q('.qm-rotate-tip');
   const coarse=window.matchMedia('(pointer:coarse)').matches;
@@ -129,8 +129,10 @@ export function mountCourt(container,options={}) {
   let dead=false,ended=false,paused=false,netWait=online&&!options.initialState,netMessage='',lastId=state.eventId||0;
   let lastTime=performance.now()/1000,created=lastTime,phaser,acc=0,networkDue=0,wasTouch=false,sentHold=false;
   let displayDelta=0,displayTime=lastTime;
-  let rad=1,ox=0,oy=0,stageWidth=1,stageHeight=1,dpr=1;
-  let lastState=null,arrival=0,unsubscribe,onlineRememberedEnd=null;
+  let rad=1,ox=0,oy=0,stageWidth=1,stageHeight=1,dpr=1,padRightEdge=1,padBottomEdge=1;
+  let lastState=null,arrival=0,snapInterval=1/30,unsubscribe,onlineRememberedEnd=null;
+  let sentMx=0,sentMy=0,sentAimX=side?-1:1,sentAimY=0,minSendDue=0;
+  let predMe=online&&state.players[localSeat]?{...state.players[localSeat]}:null;
   let touchLeft=null,touchRight=null,feel=0,emoteDue=0,mutedStickers=false;
   let mousePos=null,mouseMovedAt=0,aimByKeys=true,keyAimY=0;
   let trauma=0,kickX=0,kickY=0,hitStop=0,camX=0,camY=0,camZoom=1;
@@ -207,6 +209,9 @@ export function mountCourt(container,options={}) {
     canvas.style.width='100%';canvas.style.height='100%';
     rad=Math.min(stageWidth/1044,stageHeight/586);
     ox=(stageWidth-W*rad)/2;oy=(stageHeight-H*rad)/2;
+    const padR=touchPads.getBoundingClientRect();
+    padRightEdge=padR.width>0?padR.right-bounds.left:stageWidth-12;
+    padBottomEdge=padR.height>0?padR.bottom-bounds.top:stageHeight-10;
   }
   const observer=new ResizeObserver(resize);observer.observe(stage);resize();
   on(window,'orientationchange',()=>setTimeout(resize,120));
@@ -374,7 +379,7 @@ export function mountCourt(container,options={}) {
   function updateInput(){
     const x=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0);
     const y=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);
-    const jx=touchLeft?clamp((touchLeft.x-touchLeft.sx)/34,-1,1):0,jy=touchLeft?clamp((touchLeft.y-touchLeft.sy)/34,-1,1):0;
+    const jx=touchLeft?clamp((touchLeft.x-touchLeft.sx)/42,-1,1):0,jy=touchLeft?clamp((touchLeft.y-touchLeft.sy)/42,-1,1):0;
     inp.mx=clamp(x+jx,-1,1)*(side?-1:1);inp.my=clamp(y+jy,-1,1);
     const me=state.players[localSeat];
     if(!wasTouch&&me){
@@ -444,7 +449,24 @@ export function mountCourt(container,options={}) {
       const next=msg.state;
       if(!next.players||!next.ball)return;
       if(lastState&&next.tick<state.tick)return;
-      lastState=state;state=next;arrival=performance.now()/1000;netWait=false;netMessage='';
+      const rx=performance.now()/1000;
+      if(arrival>0){
+        const gap=rx-arrival;
+        if(gap>.012&&gap<.16)snapInterval=lerp(snapInterval,clamp(gap,.024,.075),.25);
+      }
+      lastState=state;state=next;arrival=rx;netWait=false;netMessage='';
+      const srvMe=state.players[localSeat];
+      if(srvMe){
+        if(!predMe||state.phase==='serve'||Math.hypot(predMe.x-srvMe.x,predMe.y-srvMe.y)>115){
+          predMe={...srvMe};
+        }else{
+          predMe.x=lerp(predMe.x,srvMe.x,.26);predMe.y=lerp(predMe.y,srvMe.y,.26);
+          predMe.vx=lerp(predMe.vx,srvMe.vx,.32);predMe.vy=lerp(predMe.vy,srvMe.vy,.32);
+          predMe.dashCd=srvMe.dashCd;predMe.spirit=srvMe.spirit;predMe.ultArmed=srvMe.ultArmed;
+          predMe.ultType=srvMe.ultType;predMe.buffs=srvMe.buffs;predMe.cooldown=srvMe.cooldown;
+          predMe.holding=srvMe.holding;predMe.swing=Math.max(predMe.swing||0,srvMe.swing||0);
+        }
+      }
       if(state.phase==='finished')finish();
     }else if(msg.type==='emote'){displaySticker(msg.side,msg.index)}
     else if(msg.type==='status'){netMessage=msg.message||'';netWait=!!netMessage}
@@ -579,9 +601,15 @@ export function mountCourt(container,options={}) {
 
   function render(dt,now){
     const mov=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-    const blend=online&&lastState?clamp((now-arrival)/.05,0,1):1;
-    function pos(obj,old){
-      if(!old||blend>=1||Math.hypot(obj.x-old.x,obj.y-old.y)>130)return obj;
+    const elapsedNet=online&&lastState?Math.max(0,now-arrival):0;
+    const blend=online&&lastState?clamp(elapsedNet/snapInterval,0,1):1;
+    const extraT=online&&lastState&&elapsedNet>snapInterval?Math.min(.085,elapsedNet-snapInterval):0;
+    function pos(obj,old,isBall=false){
+      if(!online||!old||Math.hypot(obj.x-old.x,obj.y-old.y)>135)return obj;
+      if(extraT>0){
+        const pad=isBall?12:24;
+        return {...obj,x:clamp(obj.x+(obj.vx||0)*extraT,isBall?0:pad,isBall?W:W-pad),y:clamp(obj.y+(obj.vy||0)*extraT,pad,H-pad)};
+      }
       return {
         ...obj,
         x:lerp(old.x,obj.x,blend), y:lerp(old.y,obj.y,blend),
@@ -591,7 +619,7 @@ export function mountCourt(container,options={}) {
       };
     }
 
-    const balls=[pos(state.ball,lastState?.ball),...(state.extraBalls||[]).map((b,i)=>pos(b,lastState?.extraBalls?.[i]))];
+    const balls=[pos(state.ball,lastState?.ball,true),...(state.extraBalls||[]).map((b,i)=>pos(b,lastState?.extraBalls?.[i],true))];
     const primaryBall=balls[0];
     const heat=Math.min(1,(state.rally||0)/10);
     const bScale=state.modifiers?.ballScale||1;
@@ -599,7 +627,7 @@ export function mountCourt(container,options={}) {
     const landscapeMobile=(coarse||wasTouch)&&stageWidth>stageHeight;
     const baseZoom=zoomMode==='close'?(landscapeMobile?1.26:1.18):zoomMode==='full'?1:(landscapeMobile?1.14:1.08);
     const targetZoom=mov?baseZoom:baseZoom*(state.phase==='goal'?1.03:state.golden||state.lastLight?1.02:1+heat*.015);
-    const meCam=state.players[localSeat];
+    const meCam=online&&predMe?predMe:state.players[localSeat];
     const focusX=((primaryBall.x*.62+(meCam?meCam.x:W/2)*.38)-W/2)*(side?-1:1);
     const focusY=(primaryBall.y*.62+(meCam?meCam.y:H/2)*.38)-H/2;
     const extraPanX=Math.max(0,(1044*rad*camZoom-stageWidth)/2);
@@ -651,7 +679,7 @@ export function mountCourt(container,options={}) {
     c.drawImage(board,-66,-60);
 
     // 2. Real-time footprints & skid tracks on Đêm Noel snow!
-    const players=state.players.map((pl,i)=>pos(pl,lastState?.players?.[i]));
+    const players=state.players.map((pl,i)=>online&&i===localSeat&&predMe?{...pl,...predMe}:pos(pl,lastState?.players?.[i],false));
     if(mapId==='noel'){
       for(let i=0;i<players.length;i++){
         const p=players[i], prev=lastTrackPos[i];
@@ -677,7 +705,7 @@ export function mountCourt(container,options={}) {
     // 5. Diegetic HUD
     const ax=side?-Math.max(.15,-inp.aimX):Math.max(.15,inp.aimX), ay=inp.aimY;
     const showAim=touchRight||inp.hold||(!coarse&&document.activeElement===canvas);
-    drawDiegeticHUD(c,state,now,localSeat,{x:ax,y:ay},showAim,chargeReadyAge);
+    drawDiegeticHUD(c,online&&predMe?{...state,players}:state,now,localSeat,{x:ax,y:ay},showAim,chargeReadyAge);
 
     // 6. Shockwave rings
     rings=rings.filter(r=>r.age<r.life);
@@ -831,18 +859,65 @@ export function mountCourt(container,options={}) {
       c.restore();
     }
 
-    // Virtual joysticks on touch devices
+    // Large, vibrant virtual joysticks (Move on left, Fan Attack on right) on touch devices
     if((coarse||wasTouch)&&!ended){
-      const isLand=stageWidth>stageHeight;
-      const sticks=[
-        [touchLeft,stageWidth*.13,stageHeight*(isLand?.72:.70)],
-        [touchRight,stageWidth*(isLand?.77:.80),stageHeight*(isLand?.46:.56)],
-      ];
-      for(const [joystick,defaultX,defaultY] of sticks){
-        const x=joystick?.sx??defaultX,y=joystick?.sy??defaultY;
-        ring(c,x,y,29,'#233338',.42,3);ring(c,x,y,25,'#fff2d4',.62,2.2);
-        if(joystick){const dx=joystick.x-x,dy=joystick.y-y,len=Math.hypot(dx,dy),f=Math.min(1,24/(len||1));ring(c,x+dx*f,y+dy*f,9,'#fff5d9',.95,3)}
+      const R=stageHeight<430?44:50;
+      const defLX=Math.max(R+24,stageWidth*.13), defLY=Math.min(stageHeight-R-14,padBottomEdge-56);
+      const defRX=Math.min(stageWidth-R-14,padRightEdge-56), defRY=Math.min(stageHeight-R-14,padBottomEdge-56);
+
+      // 1) Left Move Joystick (Vibrant Cyan-Emerald)
+      const lx=touchLeft?.sx??defLX, ly=touchLeft?.sy??defLY, lAct=!!touchLeft;
+      c.save();
+      c.fillStyle=lAct?'rgba(9,44,50,.62)':'rgba(9,38,44,.44)';
+      c.beginPath();c.arc(lx,ly,R,0,tau);c.fill();
+      c.strokeStyle=lAct?'#6affea':'rgba(78,242,220,.82)';c.lineWidth=lAct?3.8:3;
+      c.beginPath();c.arc(lx,ly,R,0,tau);c.stroke();
+      // 4 directional chevrons
+      c.fillStyle=lAct?'rgba(186,255,244,.88)':'rgba(170,250,238,.62)';
+      for(let d=0;d<4;d++){
+        const a=d*Math.PI/2, cr=R-10;
+        c.save();c.translate(lx+Math.cos(a)*cr,ly+Math.sin(a)*cr);c.rotate(a);
+        c.beginPath();c.moveTo(5,0);c.lineTo(-3,-4.5);c.lineTo(-3,4.5);c.closePath();c.fill();
+        c.restore();
       }
+      let lkx=lx, lky=ly;
+      if(touchLeft){const dx=touchLeft.x-lx,dy=touchLeft.y-ly,len=Math.hypot(dx,dy),f=Math.min(1,(R-14)/(len||1));lkx=lx+dx*f;lky=ly+dy*f;}
+      const krL=R*.44;
+      const gL=c.createRadialGradient(lkx-krL*.3,lky-krL*.3,2,lkx,lky,krL);
+      gL.addColorStop(0,'#d4fff8');gL.addColorStop(.55,'#23c9b7');gL.addColorStop(1,'#0b676e');
+      c.fillStyle=gL;c.beginPath();c.arc(lkx,lky,krL,0,tau);c.fill();
+      c.strokeStyle='#ecfffc';c.lineWidth=2.4;c.stroke();
+      c.fillStyle='#083036';c.textAlign='center';c.textBaseline='middle';
+      c.font='900 11px Headline, Vietnam, sans-serif';c.fillText('BƯỚC',lkx,lky+.5);
+      c.restore();
+
+      // 2) Right Fan Attack Pad (Vibrant Fiery Gold-Coral)
+      const rx=touchRight?.sx??defRX, ry=touchRight?.sy??defRY, rAct=!!touchRight;
+      const chg=clamp((online&&predMe?predMe.charge:meRaw?.charge)||0,0,1);
+      c.save();
+      c.fillStyle=rAct?'rgba(68,24,14,.68)':'rgba(54,22,15,.48)';
+      c.beginPath();c.arc(rx,ry,R+2,0,tau);c.fill();
+      c.strokeStyle=rAct?'#ffd96b':'rgba(255,186,78,.88)';c.lineWidth=rAct?4:3.2;
+      c.beginPath();c.arc(rx,ry,R+2,0,tau);c.stroke();
+      // Live circular charge arc around attack pad
+      if(chg>.02){
+        c.strokeStyle=chg>.85?'#fff294':'#ff6a38';c.lineWidth=5.5;
+        c.beginPath();c.arc(rx,ry,R+6,-Math.PI/2,-Math.PI/2+tau*chg);c.stroke();
+      }
+      let rkx=rx, rky=ry;
+      if(touchRight){
+        const dx=touchRight.x-rx,dy=touchRight.y-ry,len=Math.hypot(dx,dy),f=Math.min(1,(R-12)/(len||1));
+        rkx=rx+dx*f;rky=ry+dy*f;
+        if(len>10)arrow(c,rx,ry,dx*f*1.3,dy*f*1.3,'#ffe27a');
+      }
+      const krR=R*.49;
+      const gR=c.createRadialGradient(rkx-krR*.3,rky-krR*.3,2,rkx,rky,krR);
+      gR.addColorStop(0,'#fff6c4');gR.addColorStop(.52,'#ff9638');gR.addColorStop(1,'#c93820');
+      c.fillStyle=gR;c.beginPath();c.arc(rkx,rky,krR,0,tau);c.fill();
+      c.strokeStyle='#fff1bd';c.lineWidth=2.6;c.stroke();
+      c.fillStyle='#3b120b';c.textAlign='center';c.textBaseline='middle';
+      c.font='900 12.5px Headline, Vietnam, sans-serif';c.fillText('QUẠT',rkx,rky+.5);
+      c.restore();
     }
 
     // Update HUD DOM efficiently
@@ -899,9 +974,48 @@ export function mountCourt(container,options={}) {
     if(!document.hidden&&!ended){
       updateInput();feel=Math.max(0,feel-dt*5);
       if(online){
-        networkDue-=dt;
-        if(!netWait&&(networkDue<=0||sentHold!==inp.hold||inp.tap||inp.dash||inp.feint||inp.ult||inp.pick!==undefined)){
-          options.network?.sendInput?.({...inp});inp.tap=false;inp.dash=false;inp.feint=false;inp.ult=false;inp.pick=undefined;sentHold=inp.hold;networkDue=1/30;
+        if(!netWait&&!paused&&predMe&&state.players[localSeat]){
+          const srvMe=state.players[localSeat];
+          const carrying=state.ball.heldBy===localSeat||(state.extraBalls||[]).some(b=>b.heldBy===localSeat);
+          let mx=clamp(inp.mx,-1,1),my=clamp(inp.my,-1,1);
+          const mlen=Math.hypot(mx,my);if(mlen>1){mx/=mlen;my/=mlen;}
+          predMe.dash=Math.max(0,(predMe.dash||0)-dt);
+          predMe.dashCd=Math.max(0,(predMe.dashCd||0)-dt);
+          predMe.swing=Math.max(0,(predMe.swing||0)-dt*4.4);
+          if(inp.dash&&predMe.dashCd<=0&&!carrying&&state.phase==='play'){
+            let dx=mx,dy=my;const dl=Math.hypot(dx,dy);
+            if(dl>.1){dx/=dl;dy/=dl;}else{const vl=Math.hypot(predMe.vx,predMe.vy);if(vl>40){dx=predMe.vx/vl;dy=predMe.vy/vl;}else{dx=side?-1:1;dy=0;}}
+            predMe.dash=.14;predMe.dashCd=1.35*(Array.isArray(predMe.buffs)&&predMe.buffs.includes('fastDash')?.65:1);
+            predMe.dashX=dx;predMe.dashY=dy;
+          }
+          if(predMe.dash>0){predMe.vx=predMe.dashX*740;predMe.vy=predMe.dashY*740;}
+          else{
+            const bSpd=Array.isArray(predMe.buffs)&&predMe.buffs.includes('fastDash')?1.14:1;
+            const spd=330*bSpd*(predMe.holding||carrying?.58:1);
+            const sm=Math.min(1,dt*19);
+            predMe.vx+=(mx*spd-predMe.vx)*sm;predMe.vy+=(my*spd-predMe.vy)*sm;
+          }
+          const minX=side?W/2+16:24,maxX=side?W-24:W/2-16;
+          predMe.x=clamp(predMe.x+predMe.vx*dt,minX,maxX);
+          predMe.y=clamp(predMe.y+predMe.vy*dt,24,H-24);
+          if(Math.hypot(inp.aimX,inp.aimY)>.04){
+            const fc=side?-1:1,ang=clamp(Math.atan2(inp.aimY,inp.aimX*fc),-1.32,1.32);
+            predMe.aimX=Math.cos(ang)*fc;predMe.aimY=Math.sin(ang);
+          }
+          if(inp.hold&&(srvMe.cooldown||0)<=0)predMe.charge=Math.min(1,(predMe.charge||0)+dt*1.25);
+          else if(inp.tap||inp.feint){predMe.charge=0;predMe.swing=1;}
+          else predMe.charge=lerp(predMe.charge||0,srvMe.charge||0,Math.min(1,dt*16));
+          predMe.x=lerp(predMe.x,srvMe.x,Math.min(1,dt*4.5));
+          predMe.y=lerp(predMe.y,srvMe.y,Math.min(1,dt*4.5));
+        }
+        networkDue-=dt;minSendDue=Math.max(0,minSendDue-dt);
+        const moved=Math.hypot(inp.mx-sentMx,inp.my-sentMy)>.05||Math.hypot(inp.aimX-sentAimX,inp.aimY-sentAimY)>.06;
+        const urgent=sentHold!==inp.hold||inp.tap||inp.dash||inp.feint||inp.ult||inp.pick!==undefined;
+        if(!netWait&&(urgent||(moved&&minSendDue<=0)||networkDue<=0)){
+          options.network?.sendInput?.({...inp});
+          inp.tap=false;inp.dash=false;inp.feint=false;inp.ult=false;inp.pick=undefined;
+          sentHold=inp.hold;sentMx=inp.mx;sentMy=inp.my;sentAimX=inp.aimX;sentAimY=inp.aimY;
+          minSendDue=1/60;networkDue=1/20;
         }
       }else if(!paused){
         if(hitStop>0){

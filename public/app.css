@@ -119,6 +119,10 @@ input[type=checkbox]{width:auto;display:inline-block;margin:0;accent-color:var(-
 .arcade-stage.next .arcade-pill{background:var(--red);color:#fff6e0}
 .err{color:#a23020;font-size:13px;min-height:18px;font-weight:600}
 .notice{font-size:13px;color:var(--teal);margin-top:12px}
+.pwa-tip{border:1.5px solid #216b68;background:#e8f5f1;border-radius:8px;padding:11px 12px;margin:0 0 12px;font-size:13px;line-height:1.45;color:#1d3b38}
+.pwa-tip strong{display:block;color:#14524d;margin-bottom:4px}
+.pwa-tip .smallbtn{margin-top:8px}
+.room-tip{font-size:12px;color:#5a5244;margin-top:8px;line-height:1.4}
 .history{display:grid;gap:10px}
 .score{font-size:28px;line-height:1.15;color:var(--teal)}
 .stat-chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 16px}

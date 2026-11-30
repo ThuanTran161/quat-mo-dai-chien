@@ -5,6 +5,8 @@ import {openLobby} from './lobby.mjs';
 
 const $=s=>document.querySelector(s),view=$('#view'),dlg=$('#dialog'),content=$('#dialogBody');
 const esc=v=>String(v??'').replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
+const extractRoomCode=raw=>{const s=String(raw||'').trim();const q=s.match(/[?&]room=([A-Fa-f0-9]{6})\b/i);if(q)return q[1].toUpperCase();const m=s.match(/\b([A-Fa-f0-9]{6})\b/);return m?m[1].toUpperCase():s.toUpperCase();};
+const isIosSafari=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent)&&!window.navigator.standalone&&!window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
 function saved(k,d){try{return JSON.parse(localStorage.getItem('qm.'+k))??d;}catch{return d;}}
 function save(k,v){try{localStorage.setItem('qm.'+k,JSON.stringify(v));}catch{}}
 const icons={
@@ -201,11 +203,17 @@ function account(kind='default'){
   content.querySelector('[data-act="authswitch"]').onclick=e=>{e.stopPropagation();account(login?'register':'login');};
 }
 function friends(invite=''){
-  modal('<h2>Đấu với bạn bè</h2><p>Mời bạn vào phòng 1v1 hoặc 2v2 bằng link, QR hoặc mã phòng.</p><form id="roomForm">'+(profile.user?'':'<label>Biệt danh<input name="name" required maxlength="24" autocomplete="nickname" value="'+esc(saved('name',''))+'"></label>')+'<label>Mã phòng để tham gia<input name="code" placeholder="Để trống để tạo phòng" maxlength="6" pattern="[A-Fa-f0-9]{6}" value="'+esc(invite)+'" style="text-transform:uppercase"></label><div class="err"></div><button class="action teal" id="roomSubmit">'+(invite?'Vào phòng':'Tạo phòng')+'</button></form>');
-  const f=$('#roomForm');f.elements.code.oninput=()=>$('#roomSubmit').textContent=f.elements.code.value.trim()?'Vào phòng':'Tạo phòng';
+  const cleanInvite=invite?extractRoomCode(invite):'';
+  const iosBanner=cleanInvite&&isIosSafari()?`<div class="pwa-tip"><strong>Đang mở bằng Safari?</strong>iPhone luôn mở link mời bằng Safari. Nếu đã thêm <b>App Quạt Mo</b> ra màn hình chính, hãy chép mã <b>${esc(cleanInvite)}</b> rồi mở App → <b>Đấu bạn bè</b> → <b>Dán mã</b> để chơi toàn màn hình!<br><button type="button" class="smallbtn" id="copyInviteCode">Chép mã ${esc(cleanInvite)}</button></div>`:'';
+  modal(`<h2>Đấu với bạn bè</h2>${iosBanner}<p>Nhập hoặc dán <b>mã phòng</b> (hoặc link mời) để vào sân 1v1 / 2v2, hoặc để trống để tạo phòng mới.</p><form id="roomForm">${profile.user?'':'<label>Biệt danh<input name="name" required maxlength="24" autocomplete="nickname" value="'+esc(saved('name',''))+'"></label>'}<label>Mã phòng để tham gia<div class="row"><input name="code" placeholder="Dán mã 6 ký tự hoặc link mời" value="${esc(cleanInvite)}" autocomplete="off" style="text-transform:uppercase"><button type="button" class="smallbtn" id="pasteCode">Dán mã</button></div></label><div class="err"></div><button class="action teal" id="roomSubmit">${cleanInvite?'Vào phòng '+esc(cleanInvite):'Tạo phòng'}</button></form>`);
+  const f=$('#roomForm');
+  const syncCode=()=>{const raw=f.elements.code.value,c=extractRoomCode(raw);if(c!==raw&&/^[A-F0-9]{6}$/.test(c))f.elements.code.value=c;const cur=f.elements.code.value.trim().toUpperCase();$('#roomSubmit').textContent=cur?'Vào phòng '+cur:'Tạo phòng';};
+  f.elements.code.oninput=syncCode;
+  $('#copyInviteCode')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(cleanInvite);toast('Đã chép mã '+cleanInvite+'! Mở App Quạt Mo → Đấu bạn bè → Dán mã.');}catch{toast('Hãy nhớ mã: '+cleanInvite);}});
+  $('#pasteCode').onclick=async()=>{try{const txt=await navigator.clipboard.readText();const c=extractRoomCode(txt);if(!c){toast('Không thấy mã phòng trong bộ nhớ tạm.');return;}f.elements.code.value=c;syncCode();toast('Đã dán mã '+c);}catch{f.elements.code.focus();toast('Hãy giữ vào ô mã phòng rồi chọn Dán.');}};
   f.onsubmit=async e=>{e.preventDefault();$('#roomSubmit').disabled=true;try{
     if(!profileLive)setProfile(await api('me'));if(!profile.user)setProfile(await api('guest',{name:f.elements.name?.value||saved('name','Tay quạt')}));
-    save('name',profile.user.name);const code=f.elements.code.value.trim().toUpperCase();const r=await api(code?'rooms/'+code+'/join':'rooms',{mapId});closeModal();connectRoom(r.code);
+    save('name',profile.user.name);const code=extractRoomCode(f.elements.code.value);if(code&&!/^[A-F0-9]{6}$/.test(code))throw Error('Mã phòng gồm 6 ký tự (ví dụ: A4F9C2).');const r=await api(code?'rooms/'+code+'/join':'rooms',{mapId});closeModal();connectRoom(r.code);
   }catch(e){f.querySelector('.err').textContent=e.message;$('#roomSubmit').disabled=false;}};
 }
 function connectRoom(code){
@@ -242,7 +250,8 @@ function roomView(r,seat){
       <h2>Mời bạn vào sân</h2>
       <div class="room-code">${esc(r.code)}</div>
       <img class="qr" src="/api/qr?room=${esc(r.code)}" alt="Mã QR tham gia phòng">
-      ${btn('Sao chép link mời','copy','smallbtn')}
+      <div class="row">${btn('Sao chép mã phòng','copycode','action teal')}${btn('Sao chép link mời','copy','smallbtn')}</div>
+      <p class="room-tip">Chơi bằng <b>App iPhone</b>? Gửi <b>Mã phòng</b> cho bạn dán thẳng vào App (không bị mở Safari).</p>
     </section>
     <section class="panel">
       <h2>Ghế đấu (${r.players.length}/${maxSeats})</h2>
@@ -332,6 +341,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
       case 'tutorial':launch('tutorial');break; case 'friends':friends();break;
       case 'depart':depart();break; case 'ready':room?.send({type:'ready',ready:!room.room.players[room.seat]?.ready});break;
       case 'again':closeModal();room?.send({type:'rematch'});break;
+      case 'copycode':{try{await navigator.clipboard.writeText(room.code);toast('Đã chép mã phòng '+room.code+' — gửi cho bạn dán vào App!');}catch{modal('<h2>Mã phòng</h2><input id="invite" readonly value="'+esc(room.code)+'">');$('#invite').select();}break;}
       case 'copy':{const {link}=await api('invite?room='+room.code);try{await navigator.clipboard.writeText(link);toast('Đã chép link mời.');}catch{modal('<h2>Link mời bạn</h2><input id="invite" readonly value="'+esc(link)+'">');$('#invite').select();}break;}
     }
   }catch(err){b.disabled=false;toast(err.message);}

@@ -7,6 +7,27 @@ const validUlt=u=>ULTS.some(x=>x.id===u);
 const connected=p=>p?.socket?.readyState===WebSocket.OPEN;
 const send=(p,msg)=>{if(connected(p)&&p.socket.bufferedAmount<384000)p.socket.send(JSON.stringify(msg));};
 const defaultMods=()=>({doubleBall:false,ballScale:1,targetScore:3,draftBuffs:false});
+const r1=v=>Math.round((v||0)*10)/10;
+const r2=v=>Math.round((v||0)*100)/100;
+const URGENT_EVENTS=new Set(['hit','catch','dash','goal','drum','pillar','firework','ult','serve','buff','draft']);
+function packBall(b){
+  return {x:r1(b.x),y:r1(b.y),vx:r1(b.vx),vy:r1(b.vy),spin:r1(b.spin),heldBy:b.heldBy,lastTouch:b.lastTouch,lastTouchTeam:b.lastTouchTeam,firework:b.firework,feint:b.feint,ult:b.ult};
+}
+function packPlayer(p){
+  return {index:p.index,side:p.side,team:p.team,slot:p.slot,x:r1(p.x),y:r1(p.y),vx:r1(p.vx),vy:r1(p.vy),aimX:r2(p.aimX),aimY:r2(p.aimY),charge:r2(p.charge),holding:p.holding,swing:r2(p.swing),cooldown:r2(p.cooldown),dash:r2(p.dash),dashCd:r2(p.dashCd),dashX:r2(p.dashX),dashY:r2(p.dashY),spirit:r1(p.spirit),ultType:p.ultType,ultArmed:p.ultArmed,buffs:p.buffs};
+}
+function packState(s){
+  return {
+    tick:s.tick,elapsed:r2(s.elapsed),mapId:s.mapId,teamSize:s.teamSize,modifiers:s.modifiers,score:s.score,
+    players:s.players.map(packPlayer),
+    ball:packBall(s.ball),
+    extraBalls:s.extraBalls?.length?s.extraBalls.map(packBall):[],
+    decoys:s.decoys?.length?s.decoys.map(d=>({x:r1(d.x),y:r1(d.y),vx:r1(d.vx),vy:r1(d.vy),life:r2(d.life)})):[],
+    phase:s.phase,phaseTime:r2(s.phaseTime),remaining:r2(s.remaining),lastLight:s.lastLight,
+    finalRemaining:r2(s.finalRemaining),golden:s.golden,winner:s.winner,rally:s.rally,lastScorer:s.lastScorer,
+    events:s.events.slice(-8),eventId:s.eventId,wind:r2(s.wind),ringY:r1(s.ringY),draft:s.draft,stats:s.stats
+  };
+}
 function cleanMods(m={}){
   const scale=Number(m?.ballScale);
   return {
@@ -17,9 +38,12 @@ function cleanMods(m={}){
   };
 }
 export function createRooms(store){
-  const rooms=new Map(), membership=new Map(), ws=new WebSocketServer({noServer:true,maxPayload:2048});
+  const rooms=new Map(), membership=new Map(), ws=new WebSocketServer({noServer:true,maxPayload:2048,perMessageDeflate:false});
   function member(id){return rooms.get(membership.get(id));}
-  function broadcast(r,msg){r.players.forEach(p=>send(p,msg));}
+  function broadcast(r,msg){
+    const raw=JSON.stringify(msg);
+    for(const p of r.players)if(connected(p)&&p.socket.bufferedAmount<384000)p.socket.send(raw);
+  }
   const publicRoom=r=>({
     code:r.code,mapId:r.mapId,teamSize:r.teamSize,modifiers:r.modifiers,phase:r.phase,messages:r.messages,
     players:r.players.map((p,seat)=>({seat,team:seat%2,name:p.name,ready:p.ready,ultType:p.ultType,connected:connected(p),equipped:p.equipped||{}}))
@@ -52,7 +76,7 @@ export function createRooms(store){
   }
   async function create(id,mapId){const old=member(id);if(old)return {code:old.code};
     let code;do{code=randomBytes(3).toString('hex').toUpperCase();}while(rooms.has(code));
-    const r={code,mapId:validMap(mapId)?mapId:'dinh',teamSize:1,modifiers:defaultMods(),phase:'lobby',players:[],messages:[],state:null,touched:Date.now()};
+    const r={code,mapId:validMap(mapId)?mapId:'dinh',teamSize:1,modifiers:defaultMods(),phase:'lobby',players:[],messages:[],state:null,lastSentEventId:0,touched:Date.now()};
     rooms.set(code,r);
     try{await add(r,id);}catch(e){rooms.delete(code);throw e;}
     return {code};}
@@ -62,17 +86,18 @@ export function createRooms(store){
     const old=member(id);if(old)leave(old,old.players.find(p=>p.id===id));
     await add(r,id);inform(r);return {code};}
   function start(r){
-    r.phase='playing';r.matchId=randomUUID();
+    r.phase='playing';r.matchId=randomUUID();r.lastSentEventId=0;
     r.state=createGame({mapId:r.mapId,seed:randomBytes(4).readUInt32LE(0),teamSize:r.teamSize,modifiers:r.modifiers,ults:r.players.map(p=>p.ultType)});
-    r.players.forEach((p,seat)=>{p.input={};send(p,{type:'start',state:r.state,seat});});inform(r);
+    r.players.forEach((p,seat)=>{p.input={};send(p,{type:'start',state:packState(r.state),seat});});inform(r);
   }
   function attach(socket,id,code){
     const r=rooms.get(code),p=r?.players.find(p=>p.id===id);if(!p){socket.close(1008);return;}
+    socket._socket?.setNoDelay?.(true);
     const previous=p.socket;p.socket=socket;previous?.close(1000,'replaced');p.lostAt=0;p.input={};
     if(r.phase==='paused'&&r.players.every(connected)){
       r.phase='playing';r.resumeAt=Date.now()+1900;r.players.forEach(p=>p.input={});
     }
-    inform(r);if(r.state)send(p,{type:r.phase==='finished'?'finished':'start',state:r.state,seat:r.players.indexOf(p),matchId:r.matchId});
+    inform(r);if(r.state)send(p,{type:r.phase==='finished'?'finished':'start',state:r.phase==='finished'?r.state:packState(r.state),seat:r.players.indexOf(p),matchId:r.matchId});
     if(r.phase==='paused')send(p,{type:'status',message:'Chờ đối thủ kết nối lại…'});
     if(r.resumeAt>Date.now())broadcast(r,{type:'status',message:'Đã nối lại · Chuẩn bị vào sân…'});
     socket.alive=true;socket.on('pong',()=>{socket.alive=true;});
@@ -80,7 +105,7 @@ export function createRooms(store){
     socket.on('error',()=>{});
     socket.on('message',raw=>{
       if(p.socket!==socket)return;
-      const now=Date.now();if(now-since>1000){n=0;since=now;}if(++n>140){socket.close(1008);return;}
+      const now=Date.now();if(now-since>1000){n=0;since=now;}if(++n>220){socket.close(1008);return;}
       let m;try{m=JSON.parse(raw);}catch{return;}if(!m||typeof m!=='object')return;
       r.touched=now;
       if(m.type==='leave'){leave(r,p);return;}
@@ -129,7 +154,12 @@ export function createRooms(store){
         if(r.resumeAt>Date.now())continue;
         stepGame(r.state,r.players.map(p=>p.input));
         r.players.forEach(p=>{p.input.tap=false;p.input.dash=false;p.input.feint=false;p.input.ult=false;p.input.pick=undefined;});
-        if(r.state.phase==='finished')finish(r,'goal');else if(r.state.tick%3===0)broadcast(r,{type:'state',state:r.state});
+        if(r.state.phase==='finished'){finish(r,'goal');continue;}
+        const urgent=r.state.eventId>r.lastSentEventId&&r.state.events.some(e=>e.id>r.lastSentEventId&&URGENT_EVENTS.has(e.type));
+        if(urgent||r.state.tick%2===0){
+          r.lastSentEventId=r.state.eventId;
+          broadcast(r,{type:'state',state:packState(r.state)});
+        }
       }
     }
     const now=Date.now();
@@ -140,7 +170,9 @@ export function createRooms(store){
       for(const p of [...r.players])if(!connected(p)&&p.lostAt&&now-p.lostAt>30000)leave(r,p);
       if(now-r.touched>3600000)drop(r);
     }
-  },12);timer.unref();
+  },8);timer.unref();
   return {create,join,member,leaveUser(id){const r=member(id);if(r)leave(r,r.players.find(p=>p.id===id));},upgrade(req,socket,head,id,code){
-    if(member(id)?.code!==code){socket.destroy();return;}ws.handleUpgrade(req,socket,head,client=>attach(client,id,code));},close(){clearInterval(timer);for(const r of rooms.values())drop(r);ws.close();}};
+    if(member(id)?.code!==code){socket.destroy();return;}
+    socket.setNoDelay?.(true);
+    ws.handleUpgrade(req,socket,head,client=>attach(client,id,code));},close(){clearInterval(timer);for(const r of rooms.values())drop(r);ws.close();}};
 }
