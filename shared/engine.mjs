@@ -9,144 +9,144 @@ export const TICK_RATE = 60;
 export const RULESET = 2;
 
 export const MAPS = Object.freeze([
-  { id: 'noel', name: 'ÄÃªm Noel', theme: 'winter', description: 'SÃ¢n tuyáº¿t phá»§ dÃ y. Quáº¡t xÃ©o báº­t biÃªn má»Ÿ gÃ³c gÃ´n.' },
-  { id: 'dinh', name: 'SÃ¢n Ä‘Ã¬nh Ä‘Ãªm há»™i', theme: 'festival', description: 'Cháº¡m máº·t trá»‘ng hai bÃªn biÃªn ngang Ä‘á»ƒ báº­t lá»±c cá»±c máº¡nh.' },
-  { id: 'denlong', name: 'Phá»‘ Ä‘Ã¨n lá»“ng', theme: 'lantern', description: 'Luá»“ng giÃ³ dá»c giá»¯a sÃ¢n uá»‘n cong Ä‘Æ°á»ng Ä‘Ã¨n. Äá»c chiá»u cá» giÃ³ trÆ°á»›c khi háº¥t.' },
-  { id: 'phaohoa', name: 'Há»™i PhÃ¡o Hoa', theme: 'firework', description: 'XuyÃªn vÃ²ng lá»­a giá»¯a sÃ¢n kÃ­ch hoáº¡t ÄÃ¨n PhÃ¡o, báº­t trá»¥ Ä‘Ã¨n Ä‘Ã¡ má»Ÿ gÃ³c hiá»ƒm.' },
-  { id: 'tramsen', name: 'Äáº§m Sen TrÄƒng VÃ ng', theme: 'lotus', description: 'Hai lÃ¡ sen Ä‘Ã n há»“i trÃªn máº·t há»“ báº­t náº£y Ä‘Ã¨n tÄƒng tá»‘c Ä‘áº§y báº¥t ngá».' },
-  { id: 'dinhmay', name: 'Äá»‰nh MÃ¢y Tháº§n GiÃ³', theme: 'cloud', description: 'Hai máº¯t lá»‘c xoÃ¡y giá»¯a Ä‘á»‰nh mÃ¢y báº» cong Ä‘Æ°á»ng Ä‘Ã¨n theo quá»¹ Ä‘áº¡o xoáº¯n.' },
-  { id: 'nuilua', name: 'NÃºi Lá»­a Rá»“ng ThiÃªng', theme: 'volcano', description: 'Hai máº¡ch dung nham phun trÃ o theo nhá»‹p â€” Ä‘á»‘t chÃ¡y vÃ  tÄƒng tá»‘c Ä‘Ã¨n khi bay ngang.' },
-  { id: 'bienngoc', name: 'Biá»ƒn Ngá»c Thá»§y Cung', theme: 'ocean', description: 'Thá»§y triá»u Ä‘áº©y nháº¹ Ä‘Æ°á»ng Ä‘Ã¨n cÃ¹ng 2 Ngá»c Trai dá»‹ch chuyá»ƒn tá»©c thá»i xuyÃªn sÃ¢n.' },
-  { id: 'rungtre', name: 'Rá»«ng Tre Kiáº¿m Äáº¡o', theme: 'bamboo', description: 'Hai cá»c tre Ä‘Ã n há»“i trÆ°á»£t dá»c Ä‘á»•i gÃ³c liÃªn tá»¥c, táº¡o Ä‘Æ°á»ng quáº¡t báº­t biáº¿n áº£o.' },
-  { id: 'cungtrang', name: 'Cung TrÄƒng ÄÃªm Ráº±m', theme: 'moon', description: 'Trá»ng lá»±c TrÄƒng Ráº±m uá»‘n cong quá»¹ Ä‘áº¡o Ä‘Ã¨n giá»¯a sÃ¢n kÃ¨m Sao BÄƒng náº¡p KhÃ­ Tháº¿.' },
-  { id: 'hoangthanh', name: 'HoÃ ng ThÃ nh ÄÃ¨n Lá»“ng', theme: 'imperial', description: 'XuyÃªn 2 Cá»•ng Long MÃ´n hoÃ ng kim giá»¯a sÃ¢n Ä‘á»ƒ tÄƒng tá»‘c rá»±c lá»­a & náº¡p KhÃ­ Tháº¿.' },
-  { id: 'rungdao', name: 'Rá»«ng Hoa Anh ÄÃ o', theme: 'sakura', description: 'GiÃ³ hoa Ä‘Ã o uá»‘n nháº¹ quá»¹ Ä‘áº¡o cÃ¹ng 2 Äá»‡m Hoa Ä‘Ã n há»“i táº¡o Ä‘Æ°á»ng cong má»¹ miá»u.' },
-  { id: 'thapset', name: 'ThÃ¡p SÃ©t LÃ´i ÄÃ¬nh', theme: 'thunder', description: 'Báº­t 2 Trá»¥ SÃ©t LÃ´i ÄÃ¬nh kÃ­ch hoáº¡t SiÃªu SÃ©t phÃ³ng tia Ä‘iá»‡n siÃªu tá»‘c.' },
-  { id: 'samac', name: 'á»c Äáº£o Kim Tá»± ThÃ¡p', theme: 'desert', description: 'Hai vÃ²ng cÃ¡t xoÃ¡y áº£o áº£nh Ä‘áº£o chiá»u nhá»‹p nhÃ ng báº» ngoáº·t quá»¹ Ä‘áº¡o Ä‘Ã¨n.' },
-  { id: 'thienha', name: 'Báº§u Trá»i NgÃ¢n HÃ ', theme: 'galaxy', description: 'Cá»•ng Sao ÄÃ´i cá»±c quang dá»‹ch chuyá»ƒn dá»c xuyÃªn sÃ¢n kÃ¨m tÄƒng tá»‘c sao bÄƒng.' },
+  { id: 'noel', name: 'Đêm Noel', theme: 'winter', description: 'Sân tuyết phủ dày. Quạt xéo bật biên mở góc gôn.' },
+  { id: 'dinh', name: 'Sân đình đêm hội', theme: 'festival', description: 'Chạm mặt trống hai bên biên ngang để bật lực cực mạnh.' },
+  { id: 'denlong', name: 'Phố đèn lồng', theme: 'lantern', description: 'Luồng gió dọc giữa sân uốn cong đường đèn. Đọc chiều cờ gió trước khi hất.' },
+  { id: 'phaohoa', name: 'Hội Pháo Hoa', theme: 'firework', description: 'Xuyên vòng lửa giữa sân kích hoạt Đèn Pháo, bật trụ đèn đá mở góc hiểm.' },
+  { id: 'tramsen', name: 'Đầm Sen Trăng Vàng', theme: 'lotus', description: 'Hai lá sen đàn hồi trên mặt hồ bật nảy đèn tăng tốc đầy bất ngờ.' },
+  { id: 'dinhmay', name: 'Đỉnh Mây Thần Gió', theme: 'cloud', description: 'Hai mắt lốc xoáy giữa đỉnh mây bẻ cong đường đèn theo quỹ đạo xoắn.' },
+  { id: 'nuilua', name: 'Núi Lửa Rồng Thiêng', theme: 'volcano', description: 'Hai mạch dung nham phun trào theo nhịp — đốt cháy và tăng tốc đèn khi bay ngang.' },
+  { id: 'bienngoc', name: 'Biển Ngọc Thủy Cung', theme: 'ocean', description: 'Thủy triều đẩy nhẹ đường đèn cùng 2 Ngọc Trai dịch chuyển tức thời xuyên sân.' },
+  { id: 'rungtre', name: 'Rừng Tre Kiếm Đạo', theme: 'bamboo', description: 'Hai cọc tre đàn hồi trượt dọc đổi góc liên tục, tạo đường quạt bật biến ảo.' },
+  { id: 'cungtrang', name: 'Cung Trăng Đêm Rằm', theme: 'moon', description: 'Trọng lực Trăng Rằm uốn cong quỹ đạo đèn giữa sân kèm Sao Băng nạp Khí Thế.' },
+  { id: 'hoangthanh', name: 'Hoàng Thành Đèn Lồng', theme: 'imperial', description: 'Xuyên 2 Cổng Long Môn hoàng kim giữa sân để tăng tốc rực lửa & nạp Khí Thế.' },
+  { id: 'rungdao', name: 'Rừng Hoa Anh Đào', theme: 'sakura', description: 'Gió hoa đào uốn nhẹ quỹ đạo cùng 2 Đệm Hoa đàn hồi tạo đường cong mỹ miều.' },
+  { id: 'thapset', name: 'Tháp Sét Lôi Đình', theme: 'thunder', description: 'Bật 2 Trụ Sét Lôi Đình kích hoạt Siêu Sét phóng tia điện siêu tốc.' },
+  { id: 'samac', name: 'Ốc Đảo Kim Tự Tháp', theme: 'desert', description: 'Hai vòng cát xoáy ảo ảnh đảo chiều nhịp nhàng bẻ ngoặt quỹ đạo đèn.' },
+  { id: 'thienha', name: 'Bầu Trời Ngân Hà', theme: 'galaxy', description: 'Cổng Sao Đôi cực quang dịch chuyển dọc xuyên sân kèm tăng tốc sao băng.' },
 ]);
 
 export const ULTS = Object.freeze([
-  { id: 'batieu', name: 'Quáº¡t Ba TiÃªu', short: 'Ba TiÃªu', desc: 'Quáº¡t bÃ£o lá»­a Ä‘áº¡t tá»‘c Ä‘á»™ tá»‘i Ä‘a vá»›i táº§m Ä‘Ã³n rá»™ng hÆ¡n.' },
-  { id: 'phanthan', name: 'PhÃ¢n ThÃ¢n ÄÃ¨n', short: 'PhÃ¢n ThÃ¢n', desc: 'Táº¡o thÃªm 1 quáº£ Ä‘Ã¨n áº£o áº£nh bay Ä‘á»‘i xá»©ng Ä‘Ã¡nh lá»«a Ä‘á»‘i thá»§.' },
-  { id: 'locxoay', name: 'CÆ¡n Lá»‘c XoÃ¡y', short: 'Lá»‘c XoÃ¡y', desc: 'Truyá»n Ä‘á»™ xoÃ¡y cá»±c Ä‘áº¡i lÃ m Ä‘Ã¨n báº» ngoáº·t quá»¹ Ä‘áº¡o giá»¯a sÃ¢n.' },
-  { id: 'thienloi', name: 'ThiÃªn LÃ´i GiÃ¡ng', short: 'ThiÃªn LÃ´i', desc: 'PhÃ³ng tia sÃ©t xuyÃªn tháº³ng siÃªu tá»‘c vÆ°á»£t ngÆ°á»¡ng tá»‘i Ä‘a.' },
-  { id: 'bangphong', name: 'BÄƒng Phong Tráº¥n', short: 'BÄƒng Phong', desc: 'ÄÃ³ng bÄƒng lÃ m cháº­m Ä‘á»‘i thá»§ 45% vÃ  tung Ä‘Æ°á»ng Ä‘Ã¨n bÄƒng xoÃ¡y láº¡nh.' },
+  { id: 'batieu', name: 'Quạt Ba Tiêu', short: 'Ba Tiêu', desc: 'Quạt bão lửa đạt tốc độ tối đa với tầm đón rộng hơn.' },
+  { id: 'phanthan', name: 'Phân Thân Đèn', short: 'Phân Thân', desc: 'Tạo thêm 1 quả đèn ảo ảnh bay đối xứng đánh lừa đối thủ.' },
+  { id: 'locxoay', name: 'Cơn Lốc Xoáy', short: 'Lốc Xoáy', desc: 'Truyền độ xoáy cực đại làm đèn bẻ ngoặt quỹ đạo giữa sân.' },
+  { id: 'thienloi', name: 'Thiên Lôi Giáng', short: 'Thiên Lôi', desc: 'Phóng tia sét xuyên thẳng siêu tốc vượt ngưỡng tối đa.' },
+  { id: 'bangphong', name: 'Băng Phong Trấn', short: 'Băng Phong', desc: 'Đóng băng làm chậm đối thủ 45% và tung đường đèn băng xoáy lạnh.' },
 ]);
 
 export const POWERUPS = Object.freeze([
-  { id: 'speed', name: 'Tháº§n Tá»‘c', color: '#5df5e2', desc: '+28% tá»‘c cháº¡y & há»“i LÆ°á»›t ngay' },
-  { id: 'giant', name: 'Quáº¡t Tháº§n', color: '#ffd95e', desc: '+30% táº§m vá»›i quáº¡t & +35% KhÃ­' },
-  { id: 'shield', name: 'KhiÃªn Tráº¥n GÃ´n', color: '#64f09d', desc: 'Cháº·n tá»± Ä‘á»™ng 1 cÃº sÃºt sáº¯p vÃ o gÃ´n' },
-  { id: 'flame', name: 'Há»a Cáº§u', color: '#ff6e42', desc: 'ÄÃ¨n bá»‘c chÃ¡y tÄƒng 25% tá»‘c Ä‘á»™ tá»©c thÃ¬' },
+  { id: 'speed', name: 'Thần Tốc', color: '#5df5e2', desc: '+28% tốc chạy & hồi Lướt ngay' },
+  { id: 'giant', name: 'Quạt Thần', color: '#ffd95e', desc: '+30% tầm với quạt & +35% Khí' },
+  { id: 'shield', name: 'Khiên Trấn Gôn', color: '#64f09d', desc: 'Chặn tự động 1 cú sút sắp vào gôn' },
+  { id: 'flame', name: 'Hỏa Cầu', color: '#ff6e42', desc: 'Đèn bốc cháy tăng 25% tốc độ tức thì' },
 ]);
 
 export const BUFF_CARDS = Object.freeze([
-  { id: 'wideFan', name: 'Quáº¡t Äáº¡i BÃ ng', desc: '+18% táº§m vá»›i quáº¡t' },
-  { id: 'fastDash', name: 'Tháº§n HÃ nh Bá»™', desc: '-35% há»“i LÆ°á»›t & +14% tá»‘c cháº¡y' },
-  { id: 'superSpin', name: 'XoÃ¡y Long Quyá»ƒn', desc: '+65% lá»±c xoÃ¡y & +22% tá»¥ lá»±c' },
-  { id: 'quickSpirit', name: 'Tá»¥ KhÃ­ Tháº§n Tá»‘c', desc: '+50% tá»‘c Ä‘á»™ náº¡p KhÃ­ Tháº¿' },
+  { id: 'wideFan', name: 'Quạt Đại Bàng', desc: '+18% tầm với quạt' },
+  { id: 'fastDash', name: 'Thần Hành Bộ', desc: '-35% hồi Lướt & +14% tốc chạy' },
+  { id: 'superSpin', name: 'Xoáy Long Quyển', desc: '+65% lực xoáy & +22% tụ lực' },
+  { id: 'quickSpirit', name: 'Tụ Khí Thần Tốc', desc: '+50% tốc độ nạp Khí Thế' },
 ]);
 
 export const ARCADE_STAGES = Object.freeze([
   {
-    stage: 1, id: 'ch1', title: 'ChÆ°Æ¡ng 1 Â· Trá»‘ng Há»™i Khai XuÃ¢n', name: 'LÃ¢n Con Tinh Nghá»‹ch',
+    stage: 1, id: 'ch1', title: 'Chương 1 · Trống Hội Khai Xuân', name: 'Lân Con Tinh Nghịch',
     mapId: 'dinh', difficulty: 'easy', ult: 'batieu', targetScore: 3, draftBuffs: false,
-    subtitle: 'ÄÃ²i láº¡i máº£nh giÃ³ Ä‘áº§u tiÃªn bÃªn trá»‘ng Ä‘Ã¬nh lÃ ng',
+    subtitle: 'Đòi lại mảnh gió đầu tiên bên trống đình làng',
     bossOutfit: { coat: 'lac', fan: 'tre', hat: 'mu-hoi' },
-    intro: 'ÄÃªm ráº±m khai há»™i, Ngá»c Quáº¡t Tráº¥n Phong bá»‹ bÃ£o tá»‘ xÃ© thÃ nh 6 máº£nh. LÃ¢n Con nháº·t Ä‘Æ°á»£c máº£nh Ä‘áº§u tiÃªn bÃªn sÃ¢n Ä‘Ã¬nh vÃ  cÆ°á»i vang: "ChÃº em cáº§m quáº¡t mo mÃ  dÃ¡m thÃ¡ch Ä‘áº¥u ta sao? Äá»¡ thá»­ cÃº báº­t trá»‘ng nÃ y!"',
-    victory: 'LÃ¢n Con gÃ£i Ä‘áº§u bÃ¡i phá»¥c, trao láº¡i Máº£nh GiÃ³ Lá»­a Ä‘áº§u tiÃªn: "Quáº¡t tay cá»©ng Ä‘áº¥y! NhÆ°ng phÃ­a Báº¯c tuyáº¿t rÆ¡i Ä‘ang cÃ³ kiáº¿m khÃ¡ch Ä‘á»£i ngÆ°Æ¡i!"',
-    mission: { id: 'power1', text: 'Tung Ã­t nháº¥t 1 cÃº Quáº¡t Máº¡nh', bonusCoins: 20 },
+    intro: 'Đêm rằm khai hội, Ngọc Quạt Trấn Phong bị bão tố xé thành 6 mảnh. Lân Con nhặt được mảnh đầu tiên bên sân đình và cười vang: "Chú em cầm quạt mo mà dám thách đấu ta sao? Đỡ thử cú bật trống này!"',
+    victory: 'Lân Con gãi đầu bái phục, trao lại Mảnh Gió Lửa đầu tiên: "Quạt tay cứng đấy! Nhưng phía Bắc tuyết rơi đang có kiếm khách đợi ngươi!"',
+    mission: { id: 'power1', text: 'Tung ít nhất 1 cú Quạt Mạnh', bonusCoins: 20 },
     rewardCoins: 25,
   },
   {
-    stage: 2, id: 'ch2', title: 'ChÆ°Æ¡ng 2 Â· ÄÃªm Tuyáº¿t PhÆ°Æ¡ng Báº¯c', name: 'LÃ£ng KhÃ¡ch Tuyáº¿t SÆ¡n',
+    stage: 2, id: 'ch2', title: 'Chương 2 · Đêm Tuyết Phương Bắc', name: 'Lãng Khách Tuyết Sơn',
     mapId: 'noel', difficulty: 'normal', ult: 'locxoay', targetScore: 3, draftBuffs: false,
-    subtitle: 'Thá»­ thÃ¡ch bá»™ phÃ¡p trÃªn máº·t bÄƒng tuyáº¿t phá»§ dÃ y',
+    subtitle: 'Thử thách bộ pháp trên mặt băng tuyết phủ dày',
     bossOutfit: { coat: 'kiem-khach', fan: 'bang', hat: 'mu-kiem-si', aura: 'hao-quang-tuyet' },
-    intro: 'Tuyáº¿t rÆ¡i tráº¯ng xÃ³a kháº¯p sÃ¢n Ä‘Ã¡ cá»•. Vá»‹ lÃ£ng khÃ¡ch Ä‘á»™i nÃ³n tre xoay chiáº¿c quáº¡t bÄƒng lam, láº¡nh lÃ¹ng nÃ³i: "Máº£nh GiÃ³ BÄƒng chá»‰ thuá»™c vá» káº» Ä‘á»©ng vá»¯ng giá»¯a giÃ¡ rÃ©t."',
-    victory: 'LÃ£ng khÃ¡ch cÃºi nÃ³n kÃ­nh ná»ƒ, máº£nh giÃ³ thá»© hai nháº­p vÃ o quáº¡t mo cá»§a báº¡n. Xa xa, Ã¡nh trÄƒng vÃ ng Ä‘ang chiáº¿u rá»i xuá»‘ng Äáº§m Sen.',
-    mission: { id: 'catch2', text: 'ÄÃ³n Gá»n thÃ nh cÃ´ng 2 láº§n', bonusCoins: 25 },
+    intro: 'Tuyết rơi trắng xóa khắp sân đá cổ. Vị lãng khách đội nón tre xoay chiếc quạt băng lam, lạnh lùng nói: "Mảnh Gió Băng chỉ thuộc về kẻ đứng vững giữa giá rét."',
+    victory: 'Lãng khách cúi nón kính nể, mảnh gió thứ hai nhập vào quạt mo của bạn. Xa xa, ánh trăng vàng đang chiếu rọi xuống Đầm Sen.',
+    mission: { id: 'catch2', text: 'Đón Gọn thành công 2 lần', bonusCoins: 25 },
     rewardCoins: 30,
   },
   {
-    stage: 3, id: 'ch3', title: 'ChÆ°Æ¡ng 3 Â· Báº¿n Hoa Ãnh TrÄƒng', name: 'Há»“ Ly Cá»­u VÄ©',
+    stage: 3, id: 'ch3', title: 'Chương 3 · Bến Hoa Ánh Trăng', name: 'Hồ Ly Cửu Vĩ',
     mapId: 'tramsen', difficulty: 'normal', ult: 'phanthan', targetScore: 3, draftBuffs: false,
-    subtitle: 'Coi chá»«ng lÃ¡ sen báº­t náº£y vÃ  nhá»¯ng cÃº bá» nhá» ma má»‹',
+    subtitle: 'Coi chừng lá sen bật nảy và những cú bỏ nhỏ ma mị',
     bossOutfit: { coat: 'ho-ly', fan: 'sen', hat: 'tai-cao', aura: 'hao-quang-hoa' },
-    intro: 'TrÃªn máº·t Ä‘áº§m sen láº¥p lÃ¡nh Ã¡nh trÄƒng, Há»“ Ly váº«y chiáº¿c quáº¡t cÃ¡nh sen, ba chiáº¿c Ä‘uÃ´i tráº¯ng phe pháº©y: "Äá»«ng Ä‘á»ƒ bÃ³ng Ä‘Ã¨n trÃªn lÃ¡ sen lÃ m hoa máº¯t nhÃ© khÃ¡ch qua Ä‘Æ°á»ng..."',
-    victory: 'Há»“ Ly báº­t cÆ°á»i duyÃªn dÃ¡ng, hÃ³a cÃ¡nh hoa Ä‘Ã o tan vÃ o sÆ°Æ¡ng Ä‘Ãªm, Ä‘á»ƒ láº¡i Máº£nh GiÃ³ TrÄƒng vÃ  lá»i háº¹n á»Ÿ Phá»‘ ÄÃ¨n Lá»“ng.',
-    mission: { id: 'rally5', text: 'Äáº¡t chuá»—i cháº¡m (rally) tá»« 5 trá»Ÿ lÃªn', bonusCoins: 30 },
+    intro: 'Trên mặt đầm sen lấp lánh ánh trăng, Hồ Ly vẫy chiếc quạt cánh sen, ba chiếc đuôi trắng phe phẩy: "Đừng để bóng đèn trên lá sen làm hoa mắt nhé khách qua đường..."',
+    victory: 'Hồ Ly bật cười duyên dáng, hóa cánh hoa đào tan vào sương đêm, để lại Mảnh Gió Trăng và lời hẹn ở Phố Đèn Lồng.',
+    mission: { id: 'rally5', text: 'Đạt chuỗi chạm (rally) từ 5 trở lên', bonusCoins: 30 },
     rewardCoins: 35,
   },
   {
-    stage: 4, id: 'ch4', title: 'ChÆ°Æ¡ng 4 Â· Phá»‘ ÄÃªm NgÆ°á»£c GiÃ³', name: 'Ã”ng Äá»‹a GiÃ³ Lá»‘c',
+    stage: 4, id: 'ch4', title: 'Chương 4 · Phố Đêm Ngược Gió', name: 'Ông Địa Gió Lốc',
     mapId: 'denlong', difficulty: 'hard', ult: 'locxoay', targetScore: 3, draftBuffs: false,
-    subtitle: 'Äá»c vá»‹ luá»“ng giÃ³ dá»c báº» cong Ä‘Æ°á»ng bay cá»§a Ä‘Ã¨n lá»“ng',
+    subtitle: 'Đọc vị luồng gió dọc bẻ cong đường bay của đèn lồng',
     bossOutfit: { coat: 'ngoc', fan: 'kim', hat: 'mu-trung-thu' },
-    intro: 'Phá»‘ cá»• treo kÃ­n Ä‘Ã¨n lá»“ng Ä‘á» rá»±c. Ã”ng Äá»‹a phe pháº©y quáº¡t kim ngÃ¢n cÆ°á»i sáº£ng khoÃ¡i: "HÃ´ hÃ´! Muá»‘n láº¥y Máº£nh GiÃ³ Phá»‘ thÃ¬ pháº£i biáº¿t nÆ°Æ¡ng theo chiá»u giÃ³ mÃ  Ä‘Ã¡nh!"',
-    victory: 'Ã”ng Äá»‹a vá»— bá»¥ng khen ná»©c ná»Ÿ: "Giá»i láº¯m! Äi tháº³ng ra bá» há»“ phÃ¡o hoa, Long TÆ°á»›ng Ä‘ang giá»¯ cá»­a lÃªn Äá»‰nh MÃ¢y Ä‘áº¥y!"',
-    mission: { id: 'ult1', text: 'Tung Tuyá»‡t ChiÃªu Ã­t nháº¥t 1 láº§n', bonusCoins: 35 },
+    intro: 'Phố cổ treo kín đèn lồng đỏ rực. Ông Địa phe phẩy quạt kim ngân cười sảng khoái: "Hô hô! Muốn lấy Mảnh Gió Phố thì phải biết nương theo chiều gió mà đánh!"',
+    victory: 'Ông Địa vỗ bụng khen nức nở: "Giỏi lắm! Đi thẳng ra bờ hồ pháo hoa, Long Tướng đang giữ cửa lên Đỉnh Mây đấy!"',
+    mission: { id: 'ult1', text: 'Tung Tuyệt Chiêu ít nhất 1 lần', bonusCoins: 35 },
     rewardCoins: 45,
   },
   {
-    stage: 5, id: 'ch5', title: 'ChÆ°Æ¡ng 5 Â· ÄÃªm Há»™i PhÃ¡o Trá»i', name: 'Long TÆ°á»›ng Kim GiÃ¡p',
+    stage: 5, id: 'ch5', title: 'Chương 5 · Đêm Hội Pháo Trời', name: 'Long Tướng Kim Giáp',
     mapId: 'phaohoa', difficulty: 'hard', ult: 'batieu', targetScore: 3, draftBuffs: true,
-    subtitle: 'VÃ²ng lá»­a bÃ¹ng ná»•, trá»¥ Ä‘Ã¡ Ä‘á»•i gÃ³c vÃ  tháº» Äá»™t Biáº¿n',
+    subtitle: 'Vòng lửa bùng nổ, trụ đá đổi góc và thẻ Đột Biến',
     bossOutfit: { coat: 'giap-rong', fan: 'ba-tieu', hat: 'sung-rong', aura: 'hao-quang-lua' },
-    intro: 'PhÃ¡o hoa rá»£p trá»i Ä‘Ãªm. Vá»‹ tÆ°á»›ng khoÃ¡c chiáº¿n giÃ¡p vÃ ng cáº§m Quáº¡t Ba TiÃªu rá»±c lá»­a cháº¯n trÆ°á»›c cáº§u mÃ¢y: "VÆ°á»£t qua lá»­a phÃ¡o vÃ  trá»¥ Ä‘Ã¡ cá»§a ta, ngÆ°Æ¡i má»›i xá»©ng Ä‘á»‘i máº·t Tháº§n GiÃ³!"',
-    victory: 'Long TÆ°á»›ng thu giÃ¡o cháº¯p tay: "Háº£o cÃ´ng phu! NÄƒm máº£nh giÃ³ Ä‘Ã£ quy tá»¥ â€” báº­c thang lÃªn Äá»‰nh MÃ¢y Tháº§n GiÃ³ Ä‘Ã£ má»Ÿ!"',
-    mission: { id: 'concede1', text: 'Tháº¯ng vÃ  khÃ´ng Ä‘á»ƒ thá»§ng quÃ¡ 1 bÃ n', bonusCoins: 45 },
+    intro: 'Pháo hoa rợp trời đêm. Vị tướng khoác chiến giáp vàng cầm Quạt Ba Tiêu rực lửa chắn trước cầu mây: "Vượt qua lửa pháo và trụ đá của ta, ngươi mới xứng đối mặt Thần Gió!"',
+    victory: 'Long Tướng thu giáo chắp tay: "Hảo công phu! Năm mảnh gió đã quy tụ — bậc thang lên Đỉnh Mây Thần Gió đã mở!"',
+    mission: { id: 'concede1', text: 'Thắng và không để thủng quá 1 bàn', bonusCoins: 45 },
     rewardCoins: 55,
   },
   {
-    stage: 6, id: 'ch6', title: 'ChÆ°Æ¡ng 6 Â· Quyáº¿t Chiáº¿n Äá»‰nh MÃ¢y', name: 'Tháº§n GiÃ³ Cá»• Äáº¡i',
+    stage: 6, id: 'ch6', title: 'Chương 6 · Quyết Chiến Đỉnh Mây', name: 'Thần Gió Cổ Đại',
     mapId: 'dinhmay', difficulty: 'boss', ult: 'locxoay', targetScore: 5, draftBuffs: true,
-    subtitle: 'Tráº­n chiáº¿n cuá»‘i cÃ¹ng giá»¯a hai máº¯t lá»‘c xoÃ¡y táº§ng mÃ¢y',
+    subtitle: 'Trận chiến cuối cùng giữa hai mắt lốc xoáy tầng mây',
     bossOutfit: { coat: 'may', fan: 'phong-than', hat: 'mu-lan-vang', aura: 'hao-quang-rong' },
-    intro: 'Giá»¯a biá»ƒn mÃ¢y hoÃ ng hÃ´n vÃ  hai vÃ²ng lá»‘c xoÃ¡y gáº§m rÃº, Tháº§n GiÃ³ má»Ÿ rá»™ng quáº¡t Phong Tháº§n: "NgÆ°Æ¡i Ä‘Ã£ vÆ°á»£t qua nÄƒm cÃµi. HÃ£y cho ta tháº¥y chiáº¿c quáº¡t mo phÃ m tráº§n cÃ³ thá»ƒ khuáº¥t phá»¥c thiÃªn phong hay khÃ´ng!"',
-    victory: 'Ngá»c Quáº¡t Tráº¥n Phong há»£p nháº¥t tá»a hÃ o quang kháº¯p báº§u trá»i! BÃ£o tá»‘ láº·ng im, há»™i Ä‘Ã¨n ráº±m bá»«ng sÃ¡ng â€” báº¡n chÃ­nh thá»©c trá»Ÿ thÃ nh Truyá»n NhÃ¢n Tráº¥n Phong!',
-    mission: { id: 'power3', text: 'Tung Ã­t nháº¥t 3 cÃº Quáº¡t Máº¡nh', bonusCoins: 60 },
+    intro: 'Giữa biển mây hoàng hôn và hai vòng lốc xoáy gầm rú, Thần Gió mở rộng quạt Phong Thần: "Ngươi đã vượt qua năm cõi. Hãy cho ta thấy chiếc quạt mo phàm trần có thể khuất phục thiên phong hay không!"',
+    victory: 'Ngọc Quạt Trấn Phong hợp nhất tỏa hào quang khắp bầu trời! Bão tố lặng im, hội đèn rằm bừng sáng — bạn chính thức trở thành Truyền Nhân Trấn Phong!',
+    mission: { id: 'power3', text: 'Tung ít nhất 3 cú Quạt Mạnh', bonusCoins: 60 },
     rewardCoins: 100,
   },
   {
-    stage: 7, id: 'ch7', title: 'ChÆ°Æ¡ng 7 Â· Há»a Diá»‡m Long Cá»‘c', name: 'PhÆ°á»£ng HoÃ ng Lá»­a',
+    stage: 7, id: 'ch7', title: 'Chương 7 · Hỏa Diệm Long Cốc', name: 'Phượng Hoàng Lửa',
     mapId: 'nuilua', difficulty: 'hard', ult: 'batieu', targetScore: 3, draftBuffs: true,
-    subtitle: 'Canh nhá»‹p máº¡ch dung nham phun trÃ o Ä‘á»ƒ Ä‘á»‘t Ä‘Ã¨n cá»±c máº¡nh',
+    subtitle: 'Canh nhịp mạch dung nham phun trào để đốt đèn cực mạnh',
     bossOutfit: { coat: 'mythic-phuong-hoang', fan: 'ba-tieu', aura: 'hao-quang-lua' },
-    intro: 'Khi 6 máº£nh giÃ³ há»£p nháº¥t, khe ná»©t Há»a Diá»‡m má»Ÿ ra. PhÆ°á»£ng HoÃ ng Lá»­a dang rá»™ng Ä‘Ã´i cÃ¡nh rá»±c chÃ¡y: "Muá»‘n bÆ°á»›c vÃ o Tá»© Linh Äiá»‡n, hÃ£y chá»‹u Ä‘á»±ng ngá»n lá»­a vÄ©nh háº±ng cá»§a ta!"',
-    victory: 'PhÆ°á»£ng HoÃ ng thu cÃ¡nh lá»­a, táº·ng báº¡n LÃ´ng VÅ© Báº¥t Diá»‡t vÃ  má»Ÿ Ä‘Æ°á»ng xuá»‘ng Ä‘Ã¡y Biá»ƒn Ngá»c Thá»§y Cung.',
-    mission: { id: 'power2', text: 'Tung Ã­t nháº¥t 2 cÃº Quáº¡t Máº¡nh', bonusCoins: 50 },
+    intro: 'Khi 6 mảnh gió hợp nhất, khe nứt Hỏa Diệm mở ra. Phượng Hoàng Lửa dang rộng đôi cánh rực cháy: "Muốn bước vào Tứ Linh Điện, hãy chịu đựng ngọn lửa vĩnh hằng của ta!"',
+    victory: 'Phượng Hoàng thu cánh lửa, tặng bạn Lông Vũ Bất Diệt và mở đường xuống đáy Biển Ngọc Thủy Cung.',
+    mission: { id: 'power2', text: 'Tung ít nhất 2 cú Quạt Mạnh', bonusCoins: 50 },
     rewardCoins: 65,
   },
   {
-    stage: 8, id: 'ch8', title: 'ChÆ°Æ¡ng 8 Â· Thá»§y Cung Ngá»c Trai', name: 'Thá»§y Tinh Háº£i VÆ°Æ¡ng',
+    stage: 8, id: 'ch8', title: 'Chương 8 · Thủy Cung Ngọc Trai', name: 'Thủy Tinh Hải Vương',
     mapId: 'bienngoc', difficulty: 'hard', ult: 'bangphong', targetScore: 3, draftBuffs: true,
-    subtitle: 'Báº¯t bÃ i Ngá»c Trai dá»‹ch chuyá»ƒn tá»©c thá»i giá»¯a thá»§y triá»u',
+    subtitle: 'Bắt bài Ngọc Trai dịch chuyển tức thời giữa thủy triều',
     bossOutfit: { coat: 'hero-thuy-tinh', fan: 'bang', aura: 'hao-quang-tuyet' },
-    intro: 'DÆ°á»›i Ä‘Ã¡y biá»ƒn ngá»c láº¥p lÃ¡nh, Thá»§y Tinh gÃµ kÃ­ch sÃ³ng: "ÄÃ¨n vÃ o Ngá»c Trai trÃªn sáº½ vá»t ra dÆ°á»›i! Nháº¯m mÃ  Ä‘á»¡ ná»•i thá»§y triá»u cá»§a báº£n vÆ°Æ¡ng khÃ´ng!"',
-    victory: 'Thá»§y triá»u láº·ng sÃ³ng, Thá»§y Tinh gáº­t Ä‘áº§u kÃ­nh phá»¥c, chá»‰ lá»‘i lÃªn Rá»«ng Tre Kiáº¿m Äáº¡o phÃ­a ÄÃ´ng.',
-    mission: { id: 'catch3', text: 'ÄÃ³n Gá»n thÃ nh cÃ´ng 3 láº§n', bonusCoins: 55 },
+    intro: 'Dưới đáy biển ngọc lấp lánh, Thủy Tinh gõ kích sóng: "Đèn vào Ngọc Trai trên sẽ vọt ra dưới! Nhắm mà đỡ nổi thủy triều của bản vương không!"',
+    victory: 'Thủy triều lặng sóng, Thủy Tinh gật đầu kính phục, chỉ lối lên Rừng Tre Kiếm Đạo phía Đông.',
+    mission: { id: 'catch3', text: 'Đón Gọn thành công 3 lần', bonusCoins: 55 },
     rewardCoins: 75,
   },
   {
-    stage: 9, id: 'ch9', title: 'ChÆ°Æ¡ng 9 Â· Rá»«ng Tre Kiáº¿m KhÃ­', name: 'Báº¡ch Há»• Tinh QuÃ¢n',
+    stage: 9, id: 'ch9', title: 'Chương 9 · Rừng Tre Kiếm Khí', name: 'Bạch Hổ Tinh Quân',
     mapId: 'rungtre', difficulty: 'boss', ult: 'thienloi', targetScore: 4, draftBuffs: true,
-    subtitle: 'Cá»c tre di chuyá»ƒn che gÃ³c sÃºt cÃ¹ng tuyá»‡t chiÃªu ThiÃªn LÃ´i',
+    subtitle: 'Cọc tre di chuyển che góc sút cùng tuyệt chiêu Thiên Lôi',
     bossOutfit: { coat: 'mythic-bach-ho', fan: 'trong-dong', aura: 'hao-quang-rong' },
-    intro: 'Sáº¥m rá»n giá»¯a rá»«ng tre xanh tháº³m. Báº¡ch Há»• Tinh QuÃ¢n vung quáº¡t Trá»‘ng Äá»“ng táº¡o tia chá»›p lam: "Cá»c tre Ä‘á»•i gÃ³c tá»«ng giÃ¢y â€” cháº­m ná»­a nhá»‹p lÃ  Äƒn sÃ©t ngay!"',
-    victory: 'Báº¡ch Há»• cÆ°á»i vang tÃ¡n thÆ°á»Ÿng: "Kiáº¿m Ã½ quáº¡t mo quáº£ nhiÃªn báº¥t phÃ m! Chá»‰ cÃ²n Cung TrÄƒng ÄÃªm Ráº±m Ä‘ang Ä‘á»£i ngÆ°Æ¡i."',
-    mission: { id: 'rally6', text: 'Äáº¡t chuá»—i cháº¡m (rally) tá»« 6 trá»Ÿ lÃªn', bonusCoins: 65 },
+    intro: 'Sấm rền giữa rừng tre xanh thẳm. Bạch Hổ Tinh Quân vung quạt Trống Đồng tạo tia chớp lam: "Cọc tre đổi góc từng giây — chậm nửa nhịp là ăn sét ngay!"',
+    victory: 'Bạch Hổ cười vang tán thưởng: "Kiếm ý quạt mo quả nhiên bất phàm! Chỉ còn Cung Trăng Đêm Rằm đang đợi ngươi."',
+    mission: { id: 'rally6', text: 'Đạt chuỗi chạm (rally) từ 6 trở lên', bonusCoins: 65 },
     rewardCoins: 90,
   },
   {
-    stage: 10, id: 'ch10', title: 'ChÆ°Æ¡ng 10 Â· ÄÃªm Ráº±m Cung TrÄƒng', name: 'Thá» Ngá»c Háº±ng Nga',
+    stage: 10, id: 'ch10', title: 'Chương 10 · Đêm Rằm Cung Trăng', name: 'Thỏ Ngọc Hằng Nga',
     mapId: 'cungtrang', difficulty: 'boss', ult: 'phanthan', targetScore: 5, draftBuffs: true,
-    subtitle: 'Trá»ng lá»±c TrÄƒng Ráº±m uá»‘n cong Ä‘Æ°á»ng Ä‘Ã¨n vÃ  Sao BÄƒng náº¡p KhÃ­',
+    subtitle: 'Trọng lực Trăng Rằm uốn cong đường đèn và Sao Băng nạp Khí',
     bossOutfit: { coat: 'mythic-hang-nga', fan: 'nguyet-luong', aura: 'hao-quang-hoa' },
-    intro: 'DÆ°á»›i váº§ng trÄƒng ráº±m khá»•ng lá»“ vÃ  gá»‘c Ä‘a ngÃ n nÄƒm, Thá» Ngá»c Háº±ng Nga má»‰m cÆ°á»i nháº¹ nhÃ ng: "ChÃ o Truyá»n NhÃ¢n Tráº¥n Phong. HÃ£y cÃ¹ng ta dá»‡t nÃªn Ä‘iá»‡u quáº¡t rá»±c rá»¡ nháº¥t Ä‘Ãªm há»™i nhÃ©!"',
-    victory: 'Ãnh trÄƒng vÃ  sao bÄƒng bá»«ng sÃ¡ng kháº¯p nhÃ¢n gian! Báº¡n Ä‘Ã£ chinh phá»¥c trá»n váº¹n 10 cÃµi â€” Danh hiá»‡u ChÃ­ TÃ´n Quáº¡t Mo chÃ­nh thá»©c thuá»™c vá» báº¡n!',
-    mission: { id: 'ult2', text: 'Tung Tuyá»‡t ChiÃªu Ã­t nháº¥t 2 láº§n', bonusCoins: 85 },
+    intro: 'Dưới vầng trăng rằm khổng lồ và gốc đa ngàn năm, Thỏ Ngọc Hằng Nga mỉm cười nhẹ nhàng: "Chào Truyền Nhân Trấn Phong. Hãy cùng ta dệt nên điệu quạt rực rỡ nhất đêm hội nhé!"',
+    victory: 'Ánh trăng và sao băng bừng sáng khắp nhân gian! Bạn đã chinh phục trọn vẹn 10 cõi — Danh hiệu Chí Tôn Quạt Mo chính thức thuộc về bạn!',
+    mission: { id: 'ult2', text: 'Tung Tuyệt Chiêu ít nhất 2 lần', bonusCoins: 85 },
     rewardCoins: 150,
   },
 ]);
@@ -718,7 +718,7 @@ function advanceSingleBall(state, b, dt) {
   b.x += b.vx * dt;
   b.y += b.vy * dt;
 
-  // Map 4 (Há»™i PhÃ¡o Hoa): Firework Ring boost & Stone Lantern Pillars
+  // Map 4 (Hội Pháo Hoa): Firework Ring boost & Stone Lantern Pillars
   if (state.mapId === 'phaohoa') {
     const crossedMid = (prevX < W / 2 && b.x >= W / 2) || (prevX > W / 2 && b.x <= W / 2);
     if (crossedMid && Math.abs(b.y - state.ringY) <= RING_HALF + r * 0.5 && Math.hypot(b.vx, b.vy) > 60) {
@@ -750,7 +750,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 5 (Äáº§m Sen TrÄƒng VÃ ng): Elastic bouncing lotus pads
+  // Map 5 (Đầm Sen Trăng Vàng): Elastic bouncing lotus pads
   if (state.mapId === 'tramsen') {
     for (const pad of LOTUS_PADS) {
       const dx = b.x - pad.x, dy = b.y - pad.y;
@@ -775,7 +775,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 6 (Äá»‰nh MÃ¢y Tháº§n GiÃ³): Twin swirling sky-cyclone vortices
+  // Map 6 (Đỉnh Mây Thần Gió): Twin swirling sky-cyclone vortices
   if (state.mapId === 'dinhmay' && Math.hypot(b.vx, b.vy) > 40) {
     for (const cyc of CYCLONES) {
       const dx = b.x - cyc.x, dy = b.y - cyc.y;
@@ -794,7 +794,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 7 (NÃºi Lá»­a Rá»“ng ThiÃªng): Rhythmic Volcanic Lava Geysers
+  // Map 7 (Núi Lửa Rồng Thiêng): Rhythmic Volcanic Lava Geysers
   if (state.mapId === 'nuilua' && (state.lavaPhase || 0) > 0.62 && b.lavaCd <= 0 && Math.hypot(b.vx, b.vy) > 40) {
     for (const vent of LAVA_VENTS) {
       const dx = b.x - vent.x, dy = b.y - vent.y;
@@ -811,7 +811,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 8 (Biá»ƒn Ngá»c Thá»§y Cung): Pearl Portal Teleporters
+  // Map 8 (Biển Ngọc Thủy Cung): Pearl Portal Teleporters
   if (state.mapId === 'bienngoc' && b.portalCd <= 0 && Math.hypot(b.vx, b.vy) > 50) {
     for (let pi = 0; pi < PEARL_PORTALS.length; pi++) {
       const src = PEARL_PORTALS[pi], dst = PEARL_PORTALS[1 - pi];
@@ -827,7 +827,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 9 (Rá»«ng Tre Kiáº¿m Äáº¡o): Gliding Elastic Bamboo Pillars
+  // Map 9 (Rừng Tre Kiếm Đạo): Gliding Elastic Bamboo Pillars
   if (state.mapId === 'rungtre' && Array.isArray(state.bambooY)) {
     for (let bi = 0; bi < BAMBOO_X.length; bi++) {
       const px = BAMBOO_X[bi], py = state.bambooY[bi];
@@ -849,7 +849,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 10 (Cung TrÄƒng ÄÃªm Ráº±m): Moon Gravity Well + Shooting Star Orb
+  // Map 10 (Cung Trăng Đêm Rằm): Moon Gravity Well + Shooting Star Orb
   if (state.mapId === 'cungtrang' && Math.hypot(b.vx, b.vy) > 40) {
     const dx = MOON_WELL.x - b.x, dy = MOON_WELL.y - b.y;
     const dist = Math.hypot(dx, dy);
@@ -872,7 +872,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 11 (HoÃ ng ThÃ nh ÄÃ¨n Lá»“ng): Dual Imperial Dragon Speed Gates
+  // Map 11 (Hoàng Thành Đèn Lồng): Dual Imperial Dragon Speed Gates
   if (state.mapId === 'hoangthanh') {
     const crossedMid = (prevX < W / 2 && b.x >= W / 2) || (prevX > W / 2 && b.x <= W / 2);
     if (crossedMid && Math.hypot(b.vx, b.vy) > 60) {
@@ -893,7 +893,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 12 (Rá»«ng Hoa Anh ÄÃ o): Gentle Blossom Breeze + Elastic Sakura Pads
+  // Map 12 (Rừng Hoa Anh Đào): Gentle Blossom Breeze + Elastic Sakura Pads
   if (state.mapId === 'rungdao') {
     if (Math.abs(b.x - W / 2) < 210 && Math.hypot(b.vx, b.vy) > 45) {
       b.vy += Math.sin((state.elapsed || 0) * 1.7) * 85 * dt;
@@ -918,7 +918,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 13 (ThÃ¡p SÃ©t LÃ´i ÄÃ¬nh): Electrified Tesla Pylons
+  // Map 13 (Tháp Sét Lôi Đình): Electrified Tesla Pylons
   if (state.mapId === 'thapset') {
     for (const py of THUNDER_PYLONS) {
       const dx = b.x - py.x, dy = b.y - py.y;
@@ -945,7 +945,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 14 (á»c Äáº£o Kim Tá»± ThÃ¡p): Shifting Golden Sand Whirls
+  // Map 14 (Ốc Đảo Kim Tự Tháp): Shifting Golden Sand Whirls
   if (state.mapId === 'samac' && Math.hypot(b.vx, b.vy) > 40) {
     const flip = Math.sin((state.elapsed || 0) * 0.55) >= 0 ? 1 : -1;
     for (const wh of SAND_WHIRLS) {
@@ -965,7 +965,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Map 15 (Báº§u Trá»i NgÃ¢n HÃ ): Twin Aurora Star Portals with Comet Surge
+  // Map 15 (Bầu Trời Ngân Hà): Twin Aurora Star Portals with Comet Surge
   if (state.mapId === 'thienha' && b.portalCd <= 0 && Math.hypot(b.vx, b.vy) > 50) {
     for (let si = 0; si < STAR_GATES.length; si++) {
       const src = STAR_GATES[si], dst = STAR_GATES[1 - si];
@@ -985,7 +985,7 @@ function advanceSingleBall(state, b, dt) {
     }
   }
 
-  // Arena Linh PhÃ¹ Power-Up Pickup by Ball Hit!
+  // Arena Linh Phù Power-Up Pickup by Ball Hit!
   if (state.powerup && Math.hypot(b.vx, b.vy) > 35) {
     const px = b.x - state.powerup.x, py = b.y - state.powerup.y;
     if (px * px + py * py <= (22 + r) * (22 + r)) {
