@@ -97,12 +97,21 @@ export const items = [
   {id:'hao-quang-bubu-dudu',name:'Hào Quang Bubu ♥ Dudu',slot:'aura',style:'collab_heartaura',color:'#ff9eb8',accent:'#f7c574',rarity:'collab',desc:'Vòng ánh sáng pastel với trái tim đôi & dấu chân gấu dễ thương bay quanh chân',price:380},
 ];
 
-export const VIP_SHOWCASE = Object.freeze({
-  username: 'vip_chiton',
-  name: 'Chí Tôn Trải Nghiệm',
-  defaultPassword: process.env.VIP_DEMO_PASS || 'QuatMoVip2026',
-  outfit: { coat: 'supreme-thien-de', fan: 'fan-thien-de', hat: 'hat-mien-thien-de', aura: 'hao-quang-thai-cuc' },
-});
+export const VIP_SHOWCASES = Object.freeze([
+  Object.freeze({
+    username: 'vip_chiton',
+    name: 'Chí Tôn Trải Nghiệm',
+    defaultPassword: process.env.VIP_DEMO_PASS || 'QuatMoVip2026',
+    outfit: { coat: 'supreme-thien-de', fan: 'fan-thien-de', hat: 'hat-mien-thien-de', aura: 'hao-quang-thai-cuc' },
+  }),
+  Object.freeze({
+    username: 'vip_bubududu',
+    name: 'Bubu Dudu Trải Nghiệm',
+    defaultPassword: process.env.VIP_DEMO_PASS2 || 'QuatMoVip2026',
+    outfit: { coat: 'collab-bubu', fan: 'fan-bubu-dudu', aura: 'hao-quang-bubu-dudu' },
+  }),
+]);
+export const VIP_SHOWCASE = VIP_SHOWCASES[0];
 
 const starterItems = items.filter(i => !i.price && !i.level);
 const formatUser = u => u ? { ...u, spins: Number(u.spins || 0), guest: !u.username, level: 1 + Math.floor(u.xp / 100) } : null;
@@ -314,23 +323,28 @@ export function openStore(file) {
     return { ...outcome, profile: profile(id) };
   }
   async function ensureShowcaseAccount(){
-    const existing=get('SELECT id,coins,spins FROM users WHERE username=?',VIP_SHOWCASE.username);
-    if(!existing){
-      const id=randomUUID(), salt=randomBytes(16).toString('hex'), key=await derive(VIP_SHOWCASE.defaultPassword,salt,64);
-      atomic(()=>{
-        run('INSERT INTO users(id,name,username,secret,coins,xp,spins) VALUES(?,?,?,?,?,?,?)',id,VIP_SHOWCASE.name,VIP_SHOWCASE.username,salt+'.'+key.toString('hex'),9999,9999,15);
-        for(const it of items)run('INSERT OR IGNORE INTO inventory VALUES(?,?)',id,it.id);
-        for(const [slot,itemId] of Object.entries(VIP_SHOWCASE.outfit))run('INSERT OR REPLACE INTO outfits VALUES(?,?,?)',id,slot,itemId);
-      });
-      return id;
-    }
-    atomic(()=>{
-      for(const it of items)run('INSERT OR IGNORE INTO inventory VALUES(?,?)',existing.id,it.id);
-      if(existing.coins<9999||existing.spins<10){
-        run('UPDATE users SET coins=MAX(coins,9999),spins=MAX(spins,10) WHERE id=?',existing.id);
+    let firstId=null;
+    for(const acc of VIP_SHOWCASES){
+      const existing=get('SELECT id,coins,spins FROM users WHERE username=?',acc.username);
+      if(!existing){
+        const id=randomUUID(), salt=randomBytes(16).toString('hex'), key=await derive(acc.defaultPassword,salt,64);
+        atomic(()=>{
+          run('INSERT INTO users(id,name,username,secret,coins,xp,spins) VALUES(?,?,?,?,?,?,?)',id,acc.name,acc.username,salt+'.'+key.toString('hex'),9999,9999,15);
+          for(const it of items)run('INSERT OR IGNORE INTO inventory VALUES(?,?)',id,it.id);
+          for(const [slot,itemId] of Object.entries(acc.outfit))run('INSERT OR REPLACE INTO outfits VALUES(?,?,?)',id,slot,itemId);
+        });
+        if(!firstId)firstId=id;
+        continue;
       }
-    });
-    return existing.id;
+      atomic(()=>{
+        for(const it of items)run('INSERT OR IGNORE INTO inventory VALUES(?,?)',existing.id,it.id);
+        if(existing.coins<9999||existing.spins<10){
+          run('UPDATE users SET coins=MAX(coins,9999),spins=MAX(spins,10) WHERE id=?',existing.id);
+        }
+      });
+      if(!firstId)firstId=existing.id;
+    }
+    return firstId;
   }
   function claimQuest(id,questId){
     const q=DAILY_QUESTS.find(x=>x.id===questId);
@@ -629,34 +643,36 @@ export async function openPostgresStore(connectionString, opts = {}) {
   }
 
   async function ensureShowcaseAccount() {
-    const { rows } = await pool.query('SELECT id,coins,spins FROM users WHERE username=$1', [VIP_SHOWCASE.username]);
-    if (!rows.length) {
-      const id = randomUUID(), salt = randomBytes(16).toString('hex'), key = await derive(VIP_SHOWCASE.defaultPassword, salt, 64);
+    for (const acc of VIP_SHOWCASES) {
+      const { rows } = await pool.query('SELECT id,coins,spins FROM users WHERE username=$1', [acc.username]);
+      if (!rows.length) {
+        const id = randomUUID(), salt = randomBytes(16).toString('hex'), key = await derive(acc.defaultPassword, salt, 64);
+        await atomic(async c => {
+          await c.query(
+            'INSERT INTO users(id,name,username,secret,coins,xp,spins) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (username) DO NOTHING',
+            [id, acc.name, acc.username, salt + '.' + key.toString('hex'), 9999, 9999, 15]
+          );
+          const cur = await c.query('SELECT id FROM users WHERE username=$1', [acc.username]);
+          const uid = cur.rows[0]?.id || id;
+          for (const it of items) {
+            await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [uid, it.id]);
+          }
+          for (const [slot, itemId] of Object.entries(acc.outfit)) {
+            await c.query('INSERT INTO outfits(user_id,slot,item_id) VALUES($1,$2,$3) ON CONFLICT (user_id,slot) DO NOTHING', [uid, slot, itemId]);
+          }
+        });
+        continue;
+      }
+      const existing = rows[0];
       await atomic(async c => {
-        await c.query(
-          'INSERT INTO users(id,name,username,secret,coins,xp,spins) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (username) DO NOTHING',
-          [id, VIP_SHOWCASE.name, VIP_SHOWCASE.username, salt + '.' + key.toString('hex'), 9999, 9999, 15]
-        );
-        const cur = await c.query('SELECT id FROM users WHERE username=$1', [VIP_SHOWCASE.username]);
-        const uid = cur.rows[0]?.id || id;
         for (const it of items) {
-          await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [uid, it.id]);
+          await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [existing.id, it.id]);
         }
-        for (const [slot, itemId] of Object.entries(VIP_SHOWCASE.outfit)) {
-          await c.query('INSERT INTO outfits(user_id,slot,item_id) VALUES($1,$2,$3) ON CONFLICT (user_id,slot) DO NOTHING', [uid, slot, itemId]);
+        if (existing.coins < 9999 || existing.spins < 10) {
+          await c.query('UPDATE users SET coins=GREATEST(coins,9999),spins=GREATEST(spins,10) WHERE id=$1', [existing.id]);
         }
       });
-      return;
     }
-    const existing = rows[0];
-    await atomic(async c => {
-      for (const it of items) {
-        await c.query('INSERT INTO inventory(user_id,item_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [existing.id, it.id]);
-      }
-      if (existing.coins < 9999 || existing.spins < 10) {
-        await c.query('UPDATE users SET coins=GREATEST(coins,9999),spins=GREATEST(spins,10) WHERE id=$1', [existing.id]);
-      }
-    });
   }
 
   async function claimQuest(id, questId) {
