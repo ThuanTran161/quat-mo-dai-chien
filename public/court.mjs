@@ -148,10 +148,10 @@ export function mountCourt(container,options={}) {
   let touchLeft=null,touchRight=null,feel=0,emoteDue=0,mutedStickers=false;
   let mousePos=null,mouseMovedAt=0,aimByKeys=true,keyAimY=0;
   let trauma=0,kickX=0,kickY=0,hitStop=0,camX=0,camY=0,camZoom=1;
-  const ZOOM_MODES=['focus','close','full'];
-  const ZOOM_LABELS={focus:'Gần',close:'Rất gần',full:'Toàn sân'};
-  let zoomMode='focus';
-  try{const z=localStorage.getItem('quatmo.court.zoom');if(ZOOM_MODES.includes(z))zoomMode=z;}catch{}
+  const ZOOM_MODES=['full','focus','close'];
+  const ZOOM_LABELS={full:'Toàn sân',focus:'Gần',close:'Rất gần'};
+  let zoomMode='full';
+  try{const z=localStorage.getItem('quatmo.court.zoom.v2');if(ZOOM_MODES.includes(z))zoomMode=z;}catch{}
   const syncZoomUi=()=>{zoomTxt.textContent=ZOOM_LABELS[zoomMode];zoomBtn.title='Góc nhìn: '+ZOOM_LABELS[zoomMode]+' (bấm để đổi)';};
   syncZoomUi();
   if(!document.documentElement.requestFullscreen)fullBtn.hidden=true;
@@ -226,7 +226,7 @@ export function mountCourt(container,options={}) {
     dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(stageWidth*dpr);canvas.height=Math.round(stageHeight*dpr);
     if(phaser?.isBooted)phaser.scale.resize(canvas.width,canvas.height);
     canvas.style.width='100%';canvas.style.height='100%';
-    rad=Math.min(stageWidth/1012,stageHeight/568);
+    rad=Math.min(stageWidth/1036,stageHeight/584);
     ox=(stageWidth-W*rad)/2;oy=(stageHeight-H*rad)/2;
     const padR=touchPads.getBoundingClientRect();
     padRightEdge=padR.width>0?padR.right-bounds.left:stageWidth-12;
@@ -255,7 +255,7 @@ export function mountCourt(container,options={}) {
   on(zoomBtn,'click',()=>{
     sound.unlock();sound.fx('ui');
     zoomMode=ZOOM_MODES[(ZOOM_MODES.indexOf(zoomMode)+1)%ZOOM_MODES.length];
-    try{localStorage.setItem('quatmo.court.zoom',zoomMode);}catch{}
+    try{localStorage.setItem('quatmo.court.zoom.v2',zoomMode);}catch{}
     syncZoomUi();say('Góc nhìn: '+ZOOM_LABELS[zoomMode],1.1);
   });
   on(fullBtn,'click',async()=>{
@@ -685,20 +685,19 @@ export function mountCourt(container,options={}) {
     const heat=Math.min(1,(state.rally||0)/10);
     const bScale=state.modifiers?.ballScale||1;
 
-    const screenAspect=stageWidth/Math.max(1,stageHeight), courtAspect=W/H;
-    const wideFill=screenAspect>courtAspect?Math.min(1.24,(screenAspect/courtAspect)*0.96):1.04;
-    const baseZoom=zoomMode==='close'?Math.max(1.22,wideFill*1.12):zoomMode==='full'?1:Math.max(1.06,wideFill);
-    const targetZoom=mov?baseZoom:baseZoom*(state.phase==='goal'?1.03:state.golden||state.lastLight?1.02:1+heat*.015);
-    const meCam=online&&predMe?predMe:state.players[localSeat];
-    const focusX=((primaryBall.x*.62+(meCam?meCam.x:W/2)*.38)-W/2)*(side?-1:1);
-    const focusY=(primaryBall.y*.62+(meCam?meCam.y:H/2)*.38)-H/2;
-    const extraPanX=Math.max(0,(1012*rad*camZoom-stageWidth)/2);
-    const extraPanY=Math.max(0,(568*rad*camZoom-stageHeight)/2);
-    const maxPanX=extraPanX+(baseZoom>1?18:14);
-    const maxPanY=extraPanY+(baseZoom>1?14:10);
-    const panGain=baseZoom>1?.56:.12;
-    const targetCamX=mov?0:clamp(focusX*rad*camZoom*panGain,-maxPanX,maxPanX);
-    const targetCamY=mov?0:clamp(focusY*rad*camZoom*panGain,-maxPanY,maxPanY);
+    const isFull=zoomMode==='full';
+    const baseZoom=isFull?1:zoomMode==='close'?1.22:1.10;
+    const targetZoom=isFull||mov?baseZoom:baseZoom*(state.phase==='goal'?1.02:1+heat*.01);
+    let targetCamX=0, targetCamY=0;
+    if(!isFull&&!mov){
+      const meCam=online&&predMe?predMe:state.players[localSeat];
+      const focusX=((primaryBall.x*.62+(meCam?meCam.x:W/2)*.38)-W/2)*(side?-1:1);
+      const focusY=(primaryBall.y*.62+(meCam?meCam.y:H/2)*.38)-H/2;
+      const extraPanX=Math.max(0,(1036*rad*camZoom-stageWidth)/2);
+      const extraPanY=Math.max(0,(584*rad*camZoom-stageHeight)/2);
+      targetCamX=clamp(focusX*rad*camZoom*.52,-extraPanX,extraPanX);
+      targetCamY=clamp(focusY*rad*camZoom*.52,-extraPanY,extraPanY);
+    }
     const camSmooth=Math.min(1,dt*6.5);
     camX=lerp(camX,targetCamX,camSmooth);camY=lerp(camY,targetCamY,camSmooth);
     camZoom=lerp(camZoom,targetZoom,Math.min(1,dt*4.5));
