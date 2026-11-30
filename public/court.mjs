@@ -92,7 +92,7 @@ const rectMarkup=`
       <div class="qm-pad-group"><button type="button" class="qm-pad-btn qm-feint-btn">NHỎ</button><button type="button" class="qm-pad-btn qm-ult-btn">CHIÊU</button></div>
     </div>
   </div>
-  <footer class="qm-bottom"><span class="qm-map-label"></span><span class="qm-touch-hint"><span class="qm-mobile">Trái bước · Lướt · Phải quạt · Nhỏ / Chiêu</span><span class="qm-desktop">WASD bước · Shift lướt · Chuột/Space quạt · E/Chuột phải bỏ nhỏ · Q tuyệt chiêu</span></span><div class="qm-action-row"><button type="button" class="qm-btn qm-stickers">${svgSmile}<span>Biểu cảm</span></button></div><div class="qm-emotes" hidden></div></footer>
+  <footer class="qm-bottom"><span class="qm-map-label"></span><span class="qm-touch-hint"><span class="qm-mobile">Trái bước · Lướt · Phải quạt · Nhỏ / Chiêu</span><span class="qm-desktop">WASD bước & chỉnh góc · Shift lướt · Chuột/Space quạt · E/Chuột phải bỏ nhỏ · Q tuyệt chiêu</span></span><div class="qm-action-row"><button type="button" class="qm-btn qm-stickers">${svgSmile}<span>Biểu cảm</span></button></div><div class="qm-emotes" hidden></div></footer>
   <div class="qm-panel" hidden><div class="qm-card"></div></div>`;
 
 export function mountCourt(container,options={}) {
@@ -123,6 +123,7 @@ export function mountCourt(container,options={}) {
   let rad=1,ox=0,oy=0,stageWidth=1,stageHeight=1,dpr=1;
   let lastState=null,arrival=0,unsubscribe,onlineRememberedEnd=null;
   let touchLeft=null,touchRight=null,feel=0,emoteDue=0,mutedStickers=false;
+  let mousePos=null,mouseMovedAt=0,aimByKeys=true,keyAimY=0;
   let trauma=0,kickX=0,kickY=0,hitStop=0,camX=0,camY=0,camZoom=1;
   let mapFx={drumTop:0,drumBottom:0,drumX:500,sway:0,goalFlash:0,ballSquash:0,ringFlash:0,pillarTop:0,pillarBot:0,passFlash:0,passFrom:null,passTo:null};
   let wasChargeReady=false,chargeReadyAge=0,lastScoreText='',rallyPop=0,lastRally=0,lastDraftKey='';
@@ -173,9 +174,8 @@ export function mountCourt(container,options={}) {
       const a=dirX||dirY?Math.atan2(dirY,dirX)+(Math.random()-.5)*1.5:Math.random()*tau;
       const v=baseSpeed*(.35+Math.random()*.85);
       particles.push({
-        x:clamp(x,6,W-6),y:clamp(y,6,H-6),
-        vx:Math.cos(a)*v,vy:Math.sin(a)*v,
-        life:life*(.7+Math.random()*.55),age:0,
+        x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,
+        life:life*(.65+Math.random()*.6),age:0,
         color:colors[i%colors.length],
         size:kind==='confetti'?4.5:kind==='dust'?6:2.6+Math.random()*2,
         kind
@@ -245,9 +245,14 @@ export function mountCourt(container,options={}) {
   on(feintBtn,'pointerdown',e=>{e.preventDefault();e.stopPropagation();sound.unlock();if(!ended&&overlay.hidden){inp.feint=true;feel=.7;}});
   on(ultBtn,'pointerdown',e=>{e.preventDefault();e.stopPropagation();sound.unlock();if(!ended&&overlay.hidden)inp.ult=true;});
 
+  function screenToWorld(x,y){
+    const cx=(x-(stageWidth/2-camX))/camZoom+stageWidth/2;
+    const cy=(y-(stageHeight/2-camY))/camZoom+stageHeight/2;
+    return {x,y,wx:side?W-(cx-ox)/rad:(cx-ox)/rad,wy:(cy-oy)/rad};
+  }
   function worldPoint(e){
-    const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
-    return {x,y,wx:side?W-(x-ox)/rad:(x-ox)/rad,wy:(y-oy)/rad};
+    const r=canvas.getBoundingClientRect();
+    return screenToWorld(e.clientX-r.left,e.clientY-r.top);
   }
   function setAim(x,y){const d=Math.hypot(x,y);if(d>1){inp.aimX=x/d;inp.aimY=y/d}}
   on(canvas,'contextmenu',e=>e.preventDefault());
@@ -256,6 +261,7 @@ export function mountCourt(container,options={}) {
     if(e.button===2){
       e.preventDefault();sound.unlock();
       const pt=worldPoint(e), me=state.players[localSeat];
+      mousePos={x:pt.x,y:pt.y};mouseMovedAt=performance.now();aimByKeys=false;
       if(me)setAim(pt.wx-me.x,pt.wy-me.y);
       inp.feint=true;inp.hold=false;feel=.75;return;
     }
@@ -269,7 +275,10 @@ export function mountCourt(container,options={}) {
     if(touchRight)return;
     touchRight={id:e.pointerId,...pt,sx:pt.x,sy:pt.y,at:performance.now()};inp.hold=true;
     const me=state.players[localSeat];
-    if(!wasTouch&&me)setAim(pt.wx-me.x,pt.wy-me.y);
+    if(!wasTouch&&me){
+      mousePos={x:pt.x,y:pt.y};mouseMovedAt=performance.now();aimByKeys=false;
+      setAim(pt.wx-me.x,pt.wy-me.y);
+    }
     if((me?.cooldown||0)<=0)sound.fx('charge');
     q('.qm-emotes').hidden=true;
   }
@@ -278,9 +287,17 @@ export function mountCourt(container,options={}) {
     if(touchLeft?.id===e.pointerId){touchLeft.x=pt.x;touchLeft.y=pt.y}
     if(touchRight?.id===e.pointerId){
       touchRight.x=pt.x;touchRight.y=pt.y;
-      if(e.pointerType==='mouse'&&me)setAim(pt.wx-me.x,pt.wy-me.y);
+      if(e.pointerType==='mouse'&&me){
+        mousePos={x:pt.x,y:pt.y};mouseMovedAt=performance.now();aimByKeys=false;
+        setAim(pt.wx-me.x,pt.wy-me.y);
+      }
       else if(Math.hypot(pt.x-touchRight.sx,pt.y-touchRight.sy)>5)setAim((pt.x-touchRight.sx)*(side?-1:1),pt.y-touchRight.sy);
-    }else if(e.pointerType==='mouse'&&me)setAim(pt.wx-me.x,pt.wy-me.y);
+    }else if(e.pointerType==='mouse'&&me){
+      if(!mousePos||Math.hypot(pt.x-mousePos.x,pt.y-mousePos.y)>3){
+        mousePos={x:pt.x,y:pt.y};mouseMovedAt=performance.now();aimByKeys=false;
+        setAim(pt.wx-me.x,pt.wy-me.y);
+      }
+    }
   }
   function pointerUp(e){
     pointers.delete(e.pointerId);
@@ -304,10 +321,16 @@ export function mountCourt(container,options={}) {
       if(idx>=0&&idx<STICKERS.length){sound.unlock();localSticker(idx);return}
     }
     if(!gameKeys.has(e.code))return;e.preventDefault();sound.unlock();keys.add(e.code);
-    if(e.code==='Space'&&!e.repeat){inp.hold=true;if((state.players[localSeat]?.cooldown||0)<=0)sound.fx('charge')}
+    if(e.code==='Space'&&!e.repeat){
+      if(performance.now()-mouseMovedAt>450)aimByKeys=true;
+      inp.hold=true;if((state.players[localSeat]?.cooldown||0)<=0)sound.fx('charge');
+    }
     if((e.code==='ShiftLeft'||e.code==='ShiftRight')&&!e.repeat)inp.dash=true;
     if(e.code==='KeyQ'&&!e.repeat)inp.ult=true;
-    if(e.code==='KeyE'&&!e.repeat){inp.feint=true;inp.hold=false;feel=.75;}
+    if(e.code==='KeyE'&&!e.repeat){
+      if(performance.now()-mouseMovedAt>450)aimByKeys=true;
+      inp.feint=true;inp.hold=false;feel=.75;
+    }
   });
   on(window,'keyup',e=>{
     if(!gameKeys.has(e.code)||!keys.has(e.code))return;e.preventDefault();keys.delete(e.code);
@@ -321,6 +344,17 @@ export function mountCourt(container,options={}) {
     const y=(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-(keys.has('KeyW')||keys.has('ArrowUp')?1:0);
     const jx=touchLeft?clamp((touchLeft.x-touchLeft.sx)/34,-1,1):0,jy=touchLeft?clamp((touchLeft.y-touchLeft.sy)/34,-1,1):0;
     inp.mx=clamp(x+jx,-1,1)*(side?-1:1);inp.my=clamp(y+jy,-1,1);
+    const me=state.players[localSeat];
+    if(!wasTouch&&me){
+      if(!aimByKeys&&mousePos){
+        const pt=screenToWorld(mousePos.x,mousePos.y);
+        setAim(pt.wx-me.x,pt.wy-me.y);
+      }else{
+        const dir=side?-1:1;
+        keyAimY=y!==0?lerp(keyAimY,y*.78,.28):lerp(keyAimY,0,.16);
+        setAim(dir,keyAimY);
+      }
+    }
   }
   function trainingReset(){
     state=createGame({mapId,seed:1});state.phase='play';state.phaseTime=0;state.remaining=90;

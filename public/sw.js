@@ -1,4 +1,4 @@
-const PREFIX='quatmo-shell-',CACHE=PREFIX+'1.4.0';
+const PREFIX='quatmo-shell-',CACHE=PREFIX+'1.4.1';
 const files=['/','/app.css','/app.mjs','/lobby.mjs','/shared/engine.mjs','/court-art.mjs','/court-sound.mjs','/court.css','/court.mjs','/festival.jpg','/map-dinh.jpg','/map-noel.jpg','/map-denlong.jpg','/map-phaohoa.jpg','/icon.svg','/game.webmanifest','/body.ttf','/headline.ttf'];
 files.push('/vendor/phaser.mjs');
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(files))));
