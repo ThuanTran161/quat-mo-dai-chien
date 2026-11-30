@@ -75,19 +75,32 @@ function sticker(c,side,index,age){
 }
 
 const rectMarkup=`
-  <header class="qm-top">
-    <button type="button" class="qm-btn qm-back">${svgBack}<span>Sảnh</span></button>
-    <div class="qm-versus"><span class="qm-side-name qm-left-name"></span><strong class="qm-score"></strong><span class="qm-side-name qm-right-name"></span></div>
-    <div class="qm-action-row">
-      <div class="qm-spirit-wrap" title="Thanh Khí Thế (Q để tung tuyệt chiêu)"><span class="qm-spirit-label">KHÍ</span><div class="qm-spirit-track"><div class="qm-spirit-fill"></div></div></div>
-      <span class="qm-clock">1:30</span>
-      <button type="button" class="qm-btn qm-zoom" title="Đổi mức zoom sân đấu">${svgZoom}<span class="qm-zoom-txt">Gần</span></button>
-      <button type="button" class="qm-btn qm-full" aria-label="Toàn màn hình" title="Toàn màn hình">${svgFull}</button>
-      <button type="button" class="qm-btn qm-settings" aria-label="Âm thanh và tùy chọn">${svgMenu}</button>
-    </div>
-  </header>
   <div class="qm-stage">
     <canvas aria-label="Sân đấu quạt" tabindex="0"></canvas>
+    <header class="qm-hud">
+      <div class="qm-hud-group">
+        <button type="button" class="qm-btn qm-icon-btn qm-back" aria-label="Về sảnh" title="Về sảnh">${svgBack}</button>
+        <button type="button" class="qm-btn qm-icon-btn qm-settings" aria-label="Tùy chọn" title="Âm thanh & tùy chọn">${svgMenu}</button>
+      </div>
+      <div class="qm-versus">
+        <span class="qm-side-name qm-left-name"></span>
+        <strong class="qm-score"></strong>
+        <span class="qm-side-name qm-right-name"></span>
+        <span class="qm-hud-sep"></span>
+        <span class="qm-clock">1:30</span>
+      </div>
+      <div class="qm-hud-group">
+        <button type="button" class="qm-btn qm-zoom" title="Đổi mức zoom sân đấu">${svgZoom}<span class="qm-zoom-txt">Gần</span></button>
+        <button type="button" class="qm-btn qm-icon-btn qm-full" aria-label="Toàn màn hình" title="Toàn màn hình">${svgFull}</button>
+        <button type="button" class="qm-btn qm-icon-btn qm-emote-btn qm-stickers" aria-label="Biểu cảm (bấm hoặc giữ kéo chọn)" title="Biểu cảm (bấm hoặc giữ kéo chọn)">${svgSmile}</button>
+        <div class="qm-emotes" hidden></div>
+      </div>
+    </header>
+    <button type="button" class="qm-spirit-vert" title="Thanh Khí Thế (Q để tung tuyệt chiêu)">
+      <div class="qm-spirit-track"><div class="qm-spirit-fill"></div></div>
+      <span class="qm-spirit-label">KHÍ</span>
+    </button>
+    <div class="qm-map-intro" hidden></div>
     <div class="qm-banner" aria-live="polite"></div>
     <div class="qm-coach" hidden></div>
     <div class="qm-draft" hidden></div>
@@ -100,7 +113,6 @@ const rectMarkup=`
     </div>
     <div class="qm-rotate-tip" role="note"><span>Xoay ngang điện thoại để sân to hơn</span><button type="button" class="qm-rotate-close" aria-label="Ẩn">×</button></div>
   </div>
-  <footer class="qm-bottom"><span class="qm-map-label"></span><span class="qm-touch-hint"><span class="qm-mobile">Trái bước · Phải quạt · Lướt / Nhỏ / Chiêu</span><span class="qm-desktop">WASD bước & chỉnh góc · Shift lướt · Chuột/Space quạt · E/Chuột phải bỏ nhỏ · Q tuyệt chiêu</span></span><div class="qm-action-row"><button type="button" class="qm-btn qm-stickers">${svgSmile}<span>Biểu cảm</span></button></div><div class="qm-emotes" hidden></div></footer>
   <div class="qm-panel" hidden><div class="qm-card"></div></div>`;
 
 export function mountCourt(container,options={}) {
@@ -116,8 +128,8 @@ export function mountCourt(container,options={}) {
   const root=document.createElement('section');root.className='qm-court';root.innerHTML=rectMarkup;container.append(root);
   const q=s=>root.querySelector(s), stage=q('.qm-stage'),canvas=q('canvas'),c=canvas.getContext('2d'),overlay=q('.qm-panel'),card=q('.qm-card');
   const touchPads=q('.qm-touch-pads'), dashBtn=q('.qm-dash-btn'), feintBtn=q('.qm-feint-btn'), ultBtn=q('.qm-ult-btn');
-  const scoreEl=q('.qm-score'), clockEl=q('.qm-clock'), spiritWrap=q('.qm-spirit-wrap'), spiritFill=q('.qm-spirit-fill'), spiritLbl=q('.qm-spirit-label'), draftEl=q('.qm-draft');
-  const zoomBtn=q('.qm-zoom'), zoomTxt=q('.qm-zoom-txt'), fullBtn=q('.qm-full'), rotateTip=q('.qm-rotate-tip');
+  const scoreEl=q('.qm-score'), clockEl=q('.qm-clock'), spiritWrap=q('.qm-spirit-vert'), spiritFill=q('.qm-spirit-fill'), spiritLbl=q('.qm-spirit-label'), draftEl=q('.qm-draft');
+  const zoomBtn=q('.qm-zoom'), zoomTxt=q('.qm-zoom-txt'), fullBtn=q('.qm-full'), rotateTip=q('.qm-rotate-tip'), mapIntroEl=q('.qm-map-intro');
   const coarse=window.matchMedia('(pointer:coarse)').matches;
   const board=boardArt(mapId),levels={effects:.72,music:.38,stickers:.65,...savedLevels(),...options.audio};
   const sound=makeAudio(mapId,levels);sound.setMuted(!!levels.muted);
@@ -171,7 +183,14 @@ export function mountCourt(container,options={}) {
     return rawNames[t]||(t===side?'Bạn':'Đối thủ');
   }
   q('.qm-left-name').textContent=teamLabel(side);q('.qm-right-name').textContent=teamLabel(1-side);
-  q('.qm-map-label').textContent=tutorial?'Võ đường':(options.stageLabel?options.stageLabel+' · ':'')+map.name+(teamSize===2?' · 2v2':'');
+  if(!tutorial){
+    const introTitle=(options.stageLabel?options.stageLabel+' · ':'')+map.name+(teamSize===2?' · 2v2':'');
+    const h=document.createElement('strong');h.textContent=introTitle;
+    const sp=document.createElement('span');sp.textContent=map.description||'';
+    mapIntroEl.replaceChildren(h,sp);
+    mapIntroEl.hidden=false;
+    setTimeout(()=>{if(!dead)mapIntroEl.hidden=true;},2900);
+  }
   const say=(txt,seconds=1.4)=>{toast=txt;toastUntil=performance.now()/1000+seconds};
 
   function addTrauma(amount,dx=0,dy=0){
@@ -207,7 +226,7 @@ export function mountCourt(container,options={}) {
     dpr=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.round(stageWidth*dpr);canvas.height=Math.round(stageHeight*dpr);
     if(phaser?.isBooted)phaser.scale.resize(canvas.width,canvas.height);
     canvas.style.width='100%';canvas.style.height='100%';
-    rad=Math.min(stageWidth/1044,stageHeight/586);
+    rad=Math.min(stageWidth/1012,stageHeight/568);
     ox=(stageWidth-W*rad)/2;oy=(stageHeight-H*rad)/2;
     const padR=touchPads.getBoundingClientRect();
     padRightEdge=padR.width>0?padR.right-bounds.left:stageWidth-12;
@@ -269,13 +288,43 @@ export function mountCourt(container,options={}) {
     if(!Number.isInteger(i)||i<0||i>=STICKERS.length||!(s===0||s===1)||s!==side&&mutedStickers)return;
     recentSticker[s]={index:i,at:performance.now()/1000};sound.fx('emote',i);
   }
-  const quick=button(stamps[favorite],()=>localSticker(favorite),'qm-btn');quick.title='Thả nhanh: '+STICKERS[favorite];quick.setAttribute('aria-label',quick.title);
-  q('.qm-stickers').before(quick);
-  STICKERS.forEach((txt,i)=>q('.qm-emotes').append(button(stamps[i]+' '+txt,()=>{
+  const emoteBtn=q('.qm-stickers'), emoteBox=q('.qm-emotes');
+  emoteBtn.textContent=stamps[favorite];
+  const pickSticker=i=>{
     favorite=i;try{localStorage.setItem('qm.sticker',String(i));}catch{}
-    quick.textContent=stamps[i];quick.title='Thả nhanh: '+txt;quick.setAttribute('aria-label',quick.title);localSticker(i);
-  },'qm-sticker')));
-  on(q('.qm-stickers'),'click',()=>{sound.unlock();sound.fx('ui');q('.qm-emotes').hidden=!q('.qm-emotes').hidden});
+    emoteBtn.textContent=stamps[i];
+    localSticker(i);
+  };
+  STICKERS.forEach((txt,i)=>{
+    const sb=button(stamps[i]+' '+txt,()=>pickSticker(i),'qm-sticker');
+    sb.dataset.sticker=String(i);
+    emoteBox.append(sb);
+  });
+  let emoteDragId=null, emoteDragged=false, emoteWasOpen=false;
+  on(emoteBtn,'pointerdown',e=>{
+    e.preventDefault();e.stopPropagation();sound.unlock();
+    emoteWasOpen=!emoteBox.hidden;
+    emoteBox.hidden=false;
+    emoteDragId=e.pointerId;emoteDragged=false;
+    emoteBox.querySelectorAll('.qm-sticker').forEach(el=>el.classList.remove('qm-hover'));
+  });
+  on(window,'pointermove',e=>{
+    if(emoteDragId!==e.pointerId)return;
+    const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.qm-sticker');
+    emoteBox.querySelectorAll('.qm-sticker').forEach(el=>el.classList.toggle('qm-hover',el===hit));
+    if(hit)emoteDragged=true;
+  });
+  const endEmoteDrag=e=>{
+    if(emoteDragId!==e.pointerId)return;
+    const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.qm-sticker');
+    emoteDragId=null;
+    emoteBox.querySelectorAll('.qm-sticker').forEach(el=>el.classList.remove('qm-hover'));
+    if(hit){pickSticker(Number(hit.dataset.sticker));return;}
+    if(emoteWasOpen&&!emoteDragged)emoteBox.hidden=true;
+  };
+  on(window,'pointerup',endEmoteDrag);
+  on(window,'pointercancel',endEmoteDrag);
+  on(spiritWrap,'pointerdown',e=>{e.preventDefault();e.stopPropagation();sound.unlock();if(!ended&&overlay.hidden)inp.ult=true;});
 
   // Mobile tactile combat buttons
   on(dashBtn,'pointerdown',e=>{e.preventDefault();e.stopPropagation();sound.unlock();if(!ended&&overlay.hidden)inp.dash=true;});
@@ -636,14 +685,15 @@ export function mountCourt(container,options={}) {
     const heat=Math.min(1,(state.rally||0)/10);
     const bScale=state.modifiers?.ballScale||1;
 
-    const landscapeMobile=(coarse||wasTouch)&&stageWidth>stageHeight;
-    const baseZoom=zoomMode==='close'?(landscapeMobile?1.26:1.18):zoomMode==='full'?1:(landscapeMobile?1.14:1.08);
+    const screenAspect=stageWidth/Math.max(1,stageHeight), courtAspect=W/H;
+    const wideFill=screenAspect>courtAspect?Math.min(1.24,(screenAspect/courtAspect)*0.96):1.04;
+    const baseZoom=zoomMode==='close'?Math.max(1.22,wideFill*1.12):zoomMode==='full'?1:Math.max(1.06,wideFill);
     const targetZoom=mov?baseZoom:baseZoom*(state.phase==='goal'?1.03:state.golden||state.lastLight?1.02:1+heat*.015);
     const meCam=online&&predMe?predMe:state.players[localSeat];
     const focusX=((primaryBall.x*.62+(meCam?meCam.x:W/2)*.38)-W/2)*(side?-1:1);
     const focusY=(primaryBall.y*.62+(meCam?meCam.y:H/2)*.38)-H/2;
-    const extraPanX=Math.max(0,(1044*rad*camZoom-stageWidth)/2);
-    const extraPanY=Math.max(0,(586*rad*camZoom-stageHeight)/2);
+    const extraPanX=Math.max(0,(1012*rad*camZoom-stageWidth)/2);
+    const extraPanY=Math.max(0,(568*rad*camZoom-stageHeight)/2);
     const maxPanX=extraPanX+(baseZoom>1?18:14);
     const maxPanY=extraPanY+(baseZoom>1?14:10);
     const panGain=baseZoom>1?.56:.12;
@@ -964,14 +1014,15 @@ export function mountCourt(container,options={}) {
     // Spirit gauge & button state
     const spirit=Math.round(meRaw?.spirit||0);
     const ultReady=spirit>=100||meRaw?.ultArmed;
-    spiritFill.style.width=(meRaw?.ultArmed?100:spirit)+'%';
+    spiritFill.style.height=(meRaw?.ultArmed?100:spirit)+'%';
     spiritWrap.classList.toggle('qm-ready',!!ultReady);
     const uShort=ULTS.find(u=>u.id===meRaw?.ultType)?.short||'CHIÊU';
-    spiritLbl.textContent=meRaw?.ultArmed?'SẴN SÀNG':ultReady?'Q · '+uShort.toUpperCase():'KHÍ '+spirit+'%';
+    spiritLbl.textContent=meRaw?.ultArmed?'BẬT':ultReady?'Q!':'KHÍ';
+    spiritWrap.title=`${uShort} · Khí Thế ${spirit}% (Phím Q hoặc bấm để kích hoạt)`;
     dashBtn.classList.toggle('qm-cooling',(meRaw?.dashCd||0)>0);
     ultBtn.classList.toggle('qm-cooling',!ultReady);
     ultBtn.classList.toggle('qm-ready',!!ultReady);
-    quick.classList.toggle('qm-cooling',performance.now()<emoteDue);
+    emoteBtn.classList.toggle('qm-cooling',performance.now()<emoteDue);
 
     syncDraftOverlay();
 

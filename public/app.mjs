@@ -554,4 +554,11 @@ async function enter(){
   friends(invited);
 }
 enter();
-if(!portable&&'serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+if(!portable&&'serviceWorker' in navigator){
+  const hadController=!!navigator.serviceWorker.controller;
+  let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(hadController&&!reloaded&&!playing){reloaded=true;location.reload();}
+  });
+  navigator.serviceWorker.register('/sw.js').then(r=>r.update().catch(()=>{})).catch(()=>{});
+}
