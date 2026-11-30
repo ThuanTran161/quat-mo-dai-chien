@@ -2701,119 +2701,122 @@ function drawSupremeCharacter(c, st, col, acc, time, beat, pace) {
 }
 
 function drawCollabCharacter(c, st, time, beat, pace) {
-  // Bubu & Dudu Official-Style Collab Bears — faithful mochi shape, fur tones, ears, dot eyes, ω mouth & oval blush!
+  // Bubu & Dudu Official-Style Collab Bears — extra chubby, plump squishy mochi silhouette matching reference!
   const BINK = '#4a3228';
   const isBubu = st === 'collab_bubu';
   const fur = isBubu ? '#ffffff' : '#c99370';
   const shade = isBubu ? '#f3ece7' : '#b8805d';
   const blush = isBubu ? '#ffb5c4' : '#f7b862';
-  const stride = Math.sin(beat) * pace * 3;
+  const stride = Math.sin(beat) * pace * 2.6;
   c.save();
 
   // Soft pastel collab aura behind bear
   c.save();
   c.globalCompositeOperation = 'lighter';
-  glowDisc(c, 0, -16, 36, isBubu ? 'rgba(255,180,202,.28)' : 'rgba(247,184,98,.28)', 'rgba(0,0,0,0)');
+  glowDisc(c, 0, -16, 40, isBubu ? 'rgba(255,180,202,.30)' : 'rgba(247,184,98,.30)', 'rgba(0,0,0,0)');
   c.restore();
 
-  // Stubby cute feet (Bubu has dark brown paws, Dudu has matching brown paws)
+  // Plump stubby feet (Bubu has dark brown paws, Dudu has matching caramel-brown paws)
   const pawCol = isBubu ? BINK : fur;
-  oval(c, -7.8, 7 + stride, 5.2, 3.6, pawCol, BINK, 1.9);
-  oval(c, 7.8, 7 - stride, 5.2, 3.6, pawCol, BINK, 1.9);
+  oval(c, -10.0, 6.8 + stride, 6.5, 4.3, pawCol, BINK, 2.0);
+  oval(c, 10.0, 6.8 - stride, 6.5, 4.3, pawCol, BINK, 2.0);
 
-  // Round chubby mochi body (drawn smoothly connected to head)
+  // Extra-chubby round mochi belly (wide, plush & huggable!)
   c.fillStyle = fur;
   c.strokeStyle = BINK;
-  c.lineWidth = 2.1;
+  c.lineWidth = 2.2;
   c.beginPath();
-  c.ellipse(0, -4, 15.2, 12.2, 0, 0, TAU);
+  c.ellipse(0, -4.5, 20.6, 14.4, 0, 0, TAU);
   c.fill();
   c.stroke();
-  // Subtle lower belly shading
-  oval(c, 0, 1.5, 11, 5.2, shade, null);
+  // Soft round lower belly shading
+  oval(c, 0, 2.5, 15.5, 5.8, shade, null);
 
-  // Cute custom outfit on body!
+  // Chunky stubby nub arms tucked at the plump sides
+  const wave = Math.sin(time * 5.2) * 1.4;
+  oval(c, -20.2, -5.5 + wave * 0.4, 5.4, 3.9, fur, BINK, 2.0);
+  oval(c, 20.2, -5.5 - wave * 0.4, 5.4, 3.9, fur, BINK, 2.0);
+
+  // Cute custom outfit wrapping the plump belly!
   if (isBubu) {
-    // Bubu custom: Sky-blue sailor trim collar + dark brown neck bow + butter-yellow crossbody bag!
-    poly(c, [[-12.5, -11], [12.5, -11], [9.5, -5.5], [0, -7.5], [-9.5, -5.5]], '#bfe4ff', BINK, 1.5);
-    // Crossbody strap from left shoulder to right hip
-    line(c, [[-9.5, -10], [8.5, 1.5]], '#f5cf58', 3.4);
-    line(c, [[-9.5, -10], [8.5, 1.5]], BINK, 1.0);
+    // Bubu custom: Wide sky-blue sailor collar + dark brown neck bow + butter-yellow crossbody bag!
+    poly(c, [[-16.2, -11.5], [16.2, -11.5], [12.8, -5.0], [0, -7.2], [-12.8, -5.0]], '#bfe4ff', BINK, 1.6);
+    // Crossbody strap sweeping across chubby belly
+    line(c, [[-12.8, -10.5], [11.2, 1.8]], '#f5cf58', 3.8);
+    line(c, [[-12.8, -10.5], [11.2, 1.8]], BINK, 1.1);
     // Dark brown ribbon bow under chin (like ref!)
-    oval(c, -2.5, -9.8, 3.4, 2.2, BINK);
-    oval(c, 3.2, -9.8, 3.4, 2.2, BINK);
-    oval(c, 0.3, -10.2, 2.0, 2.0, '#6e4a3b');
+    oval(c, -3.0, -9.8, 4.0, 2.5, BINK);
+    oval(c, 3.6, -9.8, 4.0, 2.5, BINK);
+    oval(c, 0.3, -10.2, 2.2, 2.2, '#6e4a3b');
     // Butter-yellow crossbody pouch (like ref!)
-    c.save(); c.translate(8.8, 0.8); c.rotate(-0.18);
-    oval(c, 0, 0, 6.2, 4.6, '#ffe26a', BINK, 1.7);
+    c.save(); c.translate(11.6, 1.2); c.rotate(-0.16);
+    oval(c, 0, 0, 7.0, 5.2, '#ffe26a', BINK, 1.8);
     c.strokeStyle = BINK; c.lineWidth = 1.3;
-    c.beginPath(); c.arc(0, -1.8, 4.4, 0.2, Math.PI - 0.2); c.stroke();
+    c.beginPath(); c.arc(0, -2.0, 4.8, 0.2, Math.PI - 0.2); c.stroke();
     c.restore();
   } else {
-    // Dudu custom: Cozy cream cardigan vest + red festival bowtie + golden buttons!
-    poly(c, [[-12.5, -11.5], [-13.8, 2], [-2, 4.5], [-2, -11]], '#fff6e4', BINK, 1.6);
-    poly(c, [[12.5, -11.5], [13.8, 2], [2, 4.5], [2, -11]], '#fff6e4', BINK, 1.6);
-    oval(c, -4.5, -4, 1.4, 1.4, '#e6aa3e', BINK, 0.8);
-    oval(c, -4.5, 0.5, 1.4, 1.4, '#e6aa3e', BINK, 0.8);
+    // Dudu custom: Cozy wide cream cardigan vest + red festival bowtie + golden buttons!
+    poly(c, [[-16.8, -11.8], [-18.5, 2.8], [-2.2, 5.8], [-2.2, -11.2]], '#fff6e4', BINK, 1.7);
+    poly(c, [[16.8, -11.8], [18.5, 2.8], [2.2, 5.8], [2.2, -11.2]], '#fff6e4', BINK, 1.7);
+    oval(c, -5.6, -4.2, 1.6, 1.6, '#e6aa3e', BINK, 0.9);
+    oval(c, -5.6, 0.8, 1.6, 1.6, '#e6aa3e', BINK, 0.9);
     // Cute crimson bowtie under chin
-    poly(c, [[-5.2, -11.5], [0, -9.4], [-5.2, -7.2]], '#e3495a', BINK, 1.3);
-    poly(c, [[5.2, -11.5], [0, -9.4], [5.2, -7.2]], '#e3495a', BINK, 1.3);
-    oval(c, 0, -9.4, 2.0, 2.0, '#ff8aa0', BINK, 1.1);
+    poly(c, [[-6.0, -11.6], [0, -9.3], [-6.0, -7.0]], '#e3495a', BINK, 1.4);
+    poly(c, [[6.0, -11.6], [0, -9.3], [6.0, -7.0]], '#e3495a', BINK, 1.4);
+    oval(c, 0, -9.3, 2.2, 2.2, '#ff8aa0', BINK, 1.1);
   }
 
-  // Stubby arms on sides
-  const wave = Math.sin(time * 5.2) * 1.4;
-  oval(c, -15.2, -6 + wave * 0.4, 4.2, 3.0, fur, BINK, 1.8);
-  oval(c, 15.2, -6 - wave * 0.4, 4.2, 3.0, fur, BINK, 1.8);
-
-  // Round Bear Ears (behind head)
+  // Round Bear Ears positioned nicely on wide chubby head
   if (isBubu) {
-    // Bubu: solid dark cocoa-brown round ears (matching panda-style Bubu in photo!)
-    oval(c, -14.2, -35.2, 5.4, 5.0, BINK, BINK, 1.6);
-    oval(c, 14.2, -35.2, 5.4, 5.0, BINK, BINK, 1.6);
+    oval(c, -17.4, -35.8, 5.9, 5.4, BINK, BINK, 1.7);
+    oval(c, 17.4, -35.8, 5.9, 5.4, BINK, BINK, 1.7);
   } else {
-    // Dudu: caramel-brown round ears with dark inner ear oval (exact match to photo!)
-    oval(c, -14.2, -35.2, 5.5, 5.1, fur, BINK, 2.0);
-    oval(c, -14.0, -34.8, 2.8, 2.6, '#5c3926');
-    oval(c, 14.2, -35.2, 5.5, 5.1, fur, BINK, 2.0);
-    oval(c, 14.0, -34.8, 2.8, 2.6, '#5c3926');
+    oval(c, -17.4, -35.8, 6.0, 5.5, fur, BINK, 2.1);
+    oval(c, -17.2, -35.4, 3.1, 2.8, '#5c3926');
+    oval(c, 17.4, -35.8, 6.0, 5.5, fur, BINK, 2.1);
+    oval(c, 17.2, -35.4, 3.1, 2.8, '#5c3926');
   }
 
-  // Big Squished Round Mochi Head (faithful wide-cheek silhouette!)
+  // Big Puffy-Cheek Squished Mochi Head (signature Bubu & Dudu dumpling cheeks!)
   c.fillStyle = fur;
   c.strokeStyle = BINK;
-  c.lineWidth = 2.1;
+  c.lineWidth = 2.2;
   c.beginPath();
-  c.ellipse(0, -24.2, 18.2, 14.8, 0, 0, TAU);
+  c.moveTo(0, -39.6);
+  c.bezierCurveTo(14.5, -39.6, 22.8, -32.2, 23.4, -21.2);
+  c.bezierCurveTo(24.0, -13.2, 17.5, -10.0, 0, -10.0);
+  c.bezierCurveTo(-17.5, -10.0, -24.0, -13.2, -23.4, -21.2);
+  c.bezierCurveTo(-22.8, -32.2, -14.5, -39.6, 0, -39.6);
+  c.closePath();
   c.fill();
   c.stroke();
 
-  // Seamless neck fill so head flows softly into torso like the sticker art
-  oval(c, 0, -11.8, 10.5, 4.2, fur, null);
+  // Seamless wide neck fill so chubby head flows plushly into belly!
+  oval(c, 0, -10.8, 15.0, 4.2, fur, null);
 
-  // Iconic Bubu & Dudu Face: soft oval blush cheeks, wide dot eyes, tiny 'ω' mouth!
-  oval(c, -11.4, -19.8, 4.5, 3.1, blush);
-  oval(c, 12.6, -19.8, 4.5, 3.1, blush);
-  // Tiny dark dot eyes spaced wide apart
-  oval(c, -5.6, -23.0, 2.2, 2.3, '#3b251c');
-  oval(c, 7.2, -23.0, 2.2, 2.3, '#3b251c');
-  oval(c, -5.0, -23.7, 0.7, 0.7, '#ffffff');
-  oval(c, 7.8, -23.7, 0.7, 0.7, '#ffffff');
+  // Iconic Bubu & Dudu Face: big plump oval blush cheeks, wide dot eyes, tiny 'ω' mouth!
+  oval(c, -14.4, -18.8, 5.7, 3.8, blush);
+  oval(c, 15.6, -18.8, 5.7, 3.8, blush);
+  // Tiny dark dot eyes spaced wide apart on chubby face
+  oval(c, -6.8, -22.6, 2.4, 2.5, '#3b251c');
+  oval(c, 8.4, -22.6, 2.4, 2.5, '#3b251c');
+  oval(c, -6.1, -23.3, 0.75, 0.75, '#ffffff');
+  oval(c, 9.1, -23.3, 0.75, 0.75, '#ffffff');
   // Tiny 'ω' mouth right between the eyes
   c.strokeStyle = '#3b251c';
-  c.lineWidth = 1.6;
+  c.lineWidth = 1.7;
   c.beginPath();
-  c.arc(-0.9, -22.2, 1.85, 0.12, Math.PI - 0.08);
+  c.arc(-1.1, -21.8, 2.0, 0.12, Math.PI - 0.08);
   c.stroke();
   c.beginPath();
-  c.arc(2.7, -22.2, 1.85, 0.08, Math.PI - 0.12);
+  c.arc(2.9, -21.8, 2.0, 0.08, Math.PI - 0.12);
   c.stroke();
 
   // Dudu's adorable little seagull friend perched on top of head (from the reference photo!)
   if (!isBubu) {
     const sb = Math.sin(time * 4.2) * 1.1;
     c.save();
-    c.translate(1, -41.5 + sb);
+    c.translate(1, -42.5 + sb);
     // Little orange legs
     line(c, [[-1.5, 3], [-1.5, 0]], '#e8932c', 1.4);
     line(c, [[1.8, 3], [1.8, 0]], '#e8932c', 1.4);
@@ -2831,7 +2834,7 @@ function drawCollabCharacter(c, st, time, beat, pace) {
   // Floating pastel hearts orbiting gently around Bubu & Dudu!
   for (let k = 0; k < 2; k++) {
     const a = time * 2.2 + k * Math.PI;
-    const hx = Math.cos(a) * 26, hy = -20 + Math.sin(a * 1.3) * 10;
+    const hx = Math.cos(a) * 30, hy = -20 + Math.sin(a * 1.3) * 10;
     drawHeart(c, hx, hy, 4.2, k === 0 ? (isBubu ? '#ff8fb3' : '#f7b862') : '#ffe37a', BINK, 0.8);
   }
   c.restore();
